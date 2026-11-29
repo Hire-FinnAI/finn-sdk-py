@@ -28,8 +28,8 @@ The distribution is called `hirefinn` (the name `finn` on PyPI belongs to anothe
 ```python
 from finn import Finn, is_pending_approval
 
-finn = Finn()  # reads FINN_API_KEY; or Finn(api_key="finn_live_...")
-# Note: finn_test_... keys can read and build, but outward actions such as calls.create answer 403 `test_mode`.
+finn = Finn()  # reads FINN_API_KEY; or Finn(api_key="wsk_live_...") (older keys start with finn_live_... and keep working)
+# Note: test keys (wsk_test_... or finn_test_...) can read and build, but outward actions such as calls.create answer 403 `test_mode`.
 
 # Place a call
 call = finn.calls.create({"finn_id": "8f14e45f-...", "to_number": "4155550142", "country_code": "1"})
@@ -77,7 +77,7 @@ Use the client as a context manager (`with Finn() as finn:`) or call `finn.close
 
 | Option | Default | |
 | --- | --- | --- |
-| `api_key` | env `FINN_API_KEY` | `finn_live_...` org key, `finn_test_...` test key, or OAuth `finn_oat_...` token |
+| `api_key` | env `FINN_API_KEY` | `wsk_live_...` org key, `wsk_test_...` test key, or OAuth `wsk_oat_...` token (older `finn_live_...`, `finn_test_...`, `finn_oat_...` keys keep working) |
 | `base_url` | `https://api.hirefinn.ai/v1` | |
 | `org` | none | `Finn-Org` header, for tokens that can use more than one org |
 | `version` | `"2026-11-01"` | `Finn-Version` header (`DEFAULT_FINN_VERSION`, the version this SDK was built against); `None` sends none |

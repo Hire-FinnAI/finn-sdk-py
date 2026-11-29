@@ -64,8 +64,8 @@ class Finn(TypedRequest, SyncCore):
         calls = finn.calls.list(limit=10)
 
     Args:
-        api_key: ``finn_live_...`` org key, ``finn_test_...`` test key, or an OAuth ``finn_oat_...`` token.
-            Defaults to env FINN_API_KEY.
+        api_key: ``wsk_live_...`` org key, ``wsk_test_...`` test key, or an OAuth ``wsk_oat_...`` token (older keys:
+            ``finn_live_...``, ``finn_test_...``, ``finn_oat_...``; both work). Sent as given. Defaults to env FINN_API_KEY.
         base_url: Defaults to ``https://api.hirefinn.ai/v1``.
         org: Org to act in (Finn-Org header). Needed only for tokens that can use more than one org.
         version: Pins the API version (Finn-Version header), a date such as ``2026-11-01``. Defaults to

@@ -58,6 +58,13 @@ class TestConstructionAndHeaders:
         with pytest.raises(FinnSdkError):
             Finn()
 
+    def test_sends_a_wsk_key_exactly_as_given(self):
+        # Brand wave 3 P1: wsk_ keys go out unchanged, like finn_ ones (the client has no prefix check).
+        for key in ("wsk_live_abc", "wsk_test_abc", "wsk_oat_abc", "finn_live_abc"):
+            finn, calls, _ = client([json_(200, {"success": True, "data": {}})], api_key=key)
+            finn.wallet.retrieve()
+            assert calls[0].headers["authorization"] == f"Bearer {key}"
+
     def test_reads_finn_api_key_from_the_environment(self, monkeypatch):
         monkeypatch.setenv("FINN_API_KEY", "finn_live_from_env")
         finn, calls, _ = client([json_(200, {"success": True, "data": {}})], api_key=None)
