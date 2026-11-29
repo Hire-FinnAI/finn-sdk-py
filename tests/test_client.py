@@ -11,6 +11,19 @@ import pytest
 from helpers import async_client, body_of, client, json_, text_
 
 from finn import (
+    RENAMED_ERROR_CODES,
+    ApiConnectionError,
+    ApiError,
+    ApiTimeoutError,
+    ApprovalTimeoutError,
+    AsyncClient,
+    AsyncFinn,
+    Client,
+    FinnWebhookVerificationError,
+    SdkError,
+    WebhookVerificationError,
+    legacy_error_code,
+    neutral_error_code,
     DEFAULT_FINN_VERSION,
     DEFAULT_MAX_RETRY_WAIT,
     __version__,
@@ -72,17 +85,20 @@ class TestConstructionAndHeaders:
         assert req.method == "GET"
         assert req.headers["authorization"] == "Bearer finn_live_test_key"
         assert req.headers["accept"] == "application/json"
+        assert "x-org-id" not in req.headers
+        assert req.headers["api-version"] == DEFAULT_FINN_VERSION
         assert "finn-org" not in req.headers
-        assert req.headers["finn-version"] == DEFAULT_FINN_VERSION
+        assert "finn-version" not in req.headers
         assert req.headers["user-agent"] == f"finn-python/{__version__}"
         assert "idempotency-key" not in req.headers
 
-    def test_sends_no_finn_version_when_version_is_none(self):
+    def test_sends_no_api_version_when_version_is_none(self):
         finn, calls, _ = client([json_(200, {"success": True, "data": {}})], version=None)
         finn.wallet.retrieve()
+        assert "api-version" not in calls[0].headers
         assert "finn-version" not in calls[0].headers
 
-    def test_sends_finn_org_and_finn_version_from_the_client_overridable_per_request(self):
+    def test_sends_x_org_id_and_api_version_from_the_client_overridable_per_request(self):
         finn, calls, _ = client(
             [json_(200, {"success": True, "data": []})],
             api_key="finn_oat_token",
@@ -90,14 +106,55 @@ class TestConstructionAndHeaders:
             version="2026-11-01",
             base_url="https://example.test/api/v1/",
         )
-        finn.finns.list()
-        finn.finns.list(org="org-b", version="2026-12-01")
-        assert str(calls[0].url) == "https://example.test/api/v1/finns"
-        assert calls[0].headers["finn-org"] == "org-a"
-        assert calls[0].headers["finn-version"] == "2026-11-01"
-        assert calls[1].headers["finn-org"] == "org-b"
-        assert calls[1].headers["finn-version"] == "2026-12-01"
+        finn.assistants.list()
+        finn.assistants.list(org="org-b", version="2026-12-01")
+        assert str(calls[0].url) == "https://example.test/api/v1/assistants"
+        assert calls[0].headers["x-org-id"] == "org-a"
+        assert calls[0].headers["api-version"] == "2026-11-01"
+        assert calls[1].headers["x-org-id"] == "org-b"
+        assert calls[1].headers["api-version"] == "2026-12-01"
         assert calls[1].headers["authorization"] == "Bearer finn_oat_token"
+        for c in calls:
+            assert "finn-org" not in c.headers
+            assert "finn-version" not in c.headers
+
+    def test_sends_an_old_finn_org_or_finn_version_header_under_its_new_name_never_both(self):
+        finn, calls, _ = client(
+            [json_(200, {"success": True, "data": []})],
+            org="org-a",
+            default_headers={"Finn-Version": "2026-10-01", "finn-org": "org-z"},
+        )
+        finn.assistants.list()
+        finn.assistants.list(extra_headers={"Finn-Org": "org-b", "FINN-VERSION": "2026-12-01"})
+        # The client's own org/version override a default header, as before the rename.
+        assert calls[0].headers["x-org-id"] == "org-a"
+        assert calls[0].headers["api-version"] == DEFAULT_FINN_VERSION
+        # extra_headers still win, now under the new name.
+        assert calls[1].headers["x-org-id"] == "org-b"
+        assert calls[1].headers["api-version"] == "2026-12-01"
+        for c in calls:
+            assert "finn-org" not in c.headers
+            assert "finn-version" not in c.headers
+            assert len(c.headers.get_list("x-org-id")) == 1
+            assert len(c.headers.get_list("api-version")) == 1
+
+    def test_client_finns_is_client_assistants_and_warns_once(self, monkeypatch):
+        import finn._client as client_mod
+
+        monkeypatch.setattr(client_mod, "_warned_finns", False)
+        finn, calls, _ = client([json_(200, {"success": True, "data": []})])
+        assert Client is Finn
+        assert AsyncClient is AsyncFinn
+        assert isinstance(finn, Client)
+        with pytest.warns(DeprecationWarning, match="client.assistants"):
+            alias = finn.finns
+        assert alias is finn.assistants
+        import warnings
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            finn.assistants.list()  # warned once already: no second warning
+        assert str(calls[0].url) == "https://api.hirefinn.ai/v1/assistants"
 
     def test_never_lets_a_per_request_header_replace_authorization(self):
         finn, calls, _ = client([json_(200, {})])
@@ -169,7 +226,7 @@ class TestIdempotency:
     def test_does_not_add_keys_to_other_writes_or_when_auto_idempotency_is_off(self):
         finn, calls, _ = client([json_(200, {})], auto_idempotency=False)
         finn.calls.create({"finn_id": FINN_ID, "to_number": "1", "country_code": "1"})
-        finn.finns.update(FINN_ID, {})
+        finn.assistants.update(FINN_ID, {})
         assert "idempotency-key" not in calls[0].headers
         assert "idempotency-key" not in calls[1].headers
 
@@ -189,7 +246,7 @@ class TestRetries:
             [json_(502, {"error": "unavailable"}), json_(504, {"error": "unavailable"}),
              json_(200, {"success": True, "data": []})]
         )
-        finn.finns.list()
+        finn.assistants.list()
         assert len(calls) == 3
         assert len(sleeps) == 2
         assert 0.375 <= sleeps[0] <= 0.5
@@ -233,7 +290,7 @@ class TestRetries:
     def test_does_not_retry_a_post_without_an_idempotency_key(self):
         finn, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
         with pytest.raises(FinnError):
-            finn.finns.create({})
+            finn.assistants.create({})
         assert len(calls) == 1
 
     def test_does_not_retry_a_post_without_a_key_on_network_errors_either(self):
@@ -270,11 +327,11 @@ class TestRetries:
     def test_does_not_retry_a_keyed_post_on_a_route_that_ignores_the_key(self):
         finn, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
         with pytest.raises(FinnError):
-            finn.finns.create({}, idempotency_key="k1")
+            finn.assistants.create({}, idempotency_key="k1")
         assert len(calls) == 1
         finn2, calls2, _ = client([httpx.RemoteProtocolError("socket hang up"), json_(201, {})])
         with pytest.raises(FinnConnectionError):
-            finn2.finns.create({}, idempotency_key="k2")
+            finn2.assistants.create({}, idempotency_key="k2")
         assert len(calls2) == 1
 
     def test_retries_a_keyed_raw_post_to_a_dedupe_route_given_as_a_filled_in_path(self):
@@ -294,7 +351,7 @@ class TestRetries:
         assert honours_idempotency_key("POST", "/chat/conversations/c1/messages")
         assert honours_idempotency_key("post", "/agents/{id}/cases")
         assert honours_idempotency_key("patch", "/crm/records/r1")
-        assert not honours_idempotency_key("post", "/finns")
+        assert not honours_idempotency_key("post", "/assistants")
         assert not honours_idempotency_key("post", "/contacts")
         assert not honours_idempotency_key("post", "/approvals/a1/decide")
         assert not honours_idempotency_key("post", "/calls/extra")
@@ -314,11 +371,52 @@ class TestRetries:
         assert ei.value.details["deployment_id"] == "d1"
 
     def test_does_not_retry_4xx(self):
-        finn, calls, _ = client([json_(404, {"error": "finn_not_found", "message": "No such Finn"})])
+        body = {"error": {"code": "assistant_not_found", "message": "No such assistant", "fields": [], "request_id": None, "doc_url": "u"}}
+        finn, calls, _ = client([json_(404, body)])
         with pytest.raises(NotFoundError) as ei:
-            finn.finns.retrieve(FINN_ID)
-        assert (ei.value.status, ei.value.code) == (404, "finn_not_found")
+            finn.assistants.retrieve(FINN_ID)
+        assert (ei.value.status, ei.value.code) == (404, "assistant_not_found")
         assert len(calls) == 1
+        assert str(calls[0].url) == f"https://api.hirefinn.ai/v1/assistants/{FINN_ID}"
+
+    def test_matches_a_renamed_error_code_by_its_old_or_its_neutral_name(self):
+        neutral_body = {"error": {"code": "assistant_not_found", "message": "x", "fields": [], "request_id": None, "doc_url": "u"}}
+        finn, _, _ = client([
+            json_(404, neutral_body),
+            json_(404, {"error": "finn_not_found", "message": "x"}),
+            json_(400, {"error": "invalid_request", "message": "x"}),
+        ])
+        errs = []
+        for _ in range(3):
+            with pytest.raises(FinnError) as ei:
+                finn.assistants.retrieve(FINN_ID)
+            errs.append(ei.value)
+        neutral, old, other = errs
+        for err in (neutral, old):
+            assert err.has_code("assistant_not_found")
+            assert err.has_code("finn_not_found")
+            assert not err.has_code("not_found")
+            assert err.legacy_code == "finn_not_found"
+        assert neutral.code == "assistant_not_found"
+        assert old.code == "finn_not_found"
+        assert other.legacy_code is None
+        assert other.has_code("invalid_request")
+        assert neutral_error_code("invalid_finn_version") == "invalid_api_version"
+        assert legacy_error_code("assistant_not_yours") == "finn_not_yours"
+        assert "invalid_finn_id" in RENAMED_ERROR_CODES
+
+    def test_neutral_error_class_names_are_the_same_classes(self):
+        assert ApiError is FinnError
+        assert SdkError is FinnSdkError
+        assert ApiConnectionError is FinnConnectionError
+        assert ApiTimeoutError is FinnTimeoutError
+        assert ApprovalTimeoutError is FinnApprovalTimeoutError
+        assert WebhookVerificationError is FinnWebhookVerificationError
+        finn, _, _ = client([json_(404, {"error": "not_found", "message": "x"})])
+        with pytest.raises(ApiError) as ei:
+            finn.calls.retrieve(CALL_ID)
+        assert isinstance(ei.value, FinnError)
+        assert isinstance(ei.value, SdkError)
 
     def test_times_out_an_attempt_with_finn_timeout_error(self):
         finn, calls, _ = client([httpx.ReadTimeout("timed out")], timeout=0.02, max_retries=0)
@@ -580,7 +678,7 @@ class TestRetryBudget:
              json_(503, {"error": "unavailable"}, {"retry-after": "8"}),
              json_(200, {"success": True, "data": []})]
         )
-        finn.finns.list()
+        finn.assistants.list()
         assert len(calls) == 3
         assert sleeps == [8, 8]
 
@@ -591,7 +689,7 @@ class TestRetryBudget:
             max_retries=5,
         )
         with pytest.raises(FinnError) as ei:
-            finn.finns.list()
+            finn.assistants.list()
         assert ei.value.status == 503
         assert len(calls) == 2
         assert sleeps == [15]
@@ -600,7 +698,7 @@ class TestRetryBudget:
         finn, calls, _ = client(
             [json_(504, {}, {"retry-after": "30"}), json_(200, {"success": True, "data": []})], max_retry_wait=60
         )
-        finn.finns.list()
+        finn.assistants.list()
         assert len(calls) == 2
 
     def test_async_respects_the_budget_too(self):
@@ -608,7 +706,7 @@ class TestRetryBudget:
             [json_(502, {}, {"retry-after": "12"}), json_(502, {}, {"retry-after": "12"})], max_retries=5
         )
         with pytest.raises(FinnError):
-            asyncio.run(finn.finns.list())
+            asyncio.run(finn.assistants.list())
         assert len(calls) == 2
         assert sleeps == [12]
 

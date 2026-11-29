@@ -1,23 +1,30 @@
 """Python SDK for the Finn API (https://api.hirefinn.ai/v1).
 
-    from finn import Finn
-    finn = Finn()  # reads FINN_API_KEY
-    for call in finn.calls.list_all(status="completed"):
+    from finn import Client  # the same class as finn.Finn
+    client = Client()  # reads FINN_API_KEY
+    for call in client.calls.list_all(status="completed"):
         print(call["call_uuid"])
 """
 from . import types
 from ._approval import PendingApproval, is_pending_approval
-from ._client import AsyncFinn, Finn
+from ._client import AsyncClient, AsyncFinn, Client, Finn
 from ._core import (
     AUTO_IDEMPOTENCY_ROUTES,
     DEFAULT_BASE_URL,
     DEFAULT_MAX_RETRY_WAIT,
+    DEFAULT_API_VERSION,
     DEFAULT_FINN_VERSION,
     IDEMPOTENT_WRITE_ROUTES,
+    RENAMED_REQUEST_HEADERS,
     honours_idempotency_key,
     idempotency_key,
 )
 from ._errors import (
+    RENAMED_ERROR_CODES,
+    ApiConnectionError,
+    ApiError,
+    ApiTimeoutError,
+    ApprovalTimeoutError,
     AuthenticationError,
     BadRequestError,
     ConflictError,
@@ -26,6 +33,7 @@ from ._errors import (
     FinnError,
     FinnFieldError,
     FinnSdkError,
+    FieldError,
     FinnTimeoutError,
     InternalServerError,
     NotFoundError,
@@ -33,7 +41,10 @@ from ._errors import (
     PaymentRequiredError,
     PermissionDeniedError,
     RateLimitError,
+    SdkError,
     code_for_status,
+    legacy_error_code,
+    neutral_error_code,
     parse_retry_after,
 )
 from ._pagination import AsyncPaginator, SyncPaginator
@@ -46,7 +57,9 @@ from ._webhooks import (
     WEBHOOK_HEADERS,
     WEBHOOK_SIGNATURE_HEADER,
     FinnWebhookVerificationError,
+    WebhookAgentFields,
     WebhookEvent,
+    WebhookVerificationError,
     parse_signature_header,
     read_webhook_header,
     sign_webhook_payload,
@@ -59,17 +72,27 @@ __all__ = [
     "DEFAULT_WEBHOOK_TOLERANCE",
     "IDEMPOTENT_WRITE_ROUTES",
     "DEFAULT_MAX_RETRY_WAIT",
+    "DEFAULT_API_VERSION",
     "DEFAULT_FINN_VERSION",
     "LEGACY_WEBHOOK_HEADERS",
+    "RENAMED_ERROR_CODES",
+    "RENAMED_REQUEST_HEADERS",
     "WEBHOOK_EVENT_HEADER",
     "WEBHOOK_HEADERS",
     "WEBHOOK_SIGNATURE_HEADER",
+    "ApiConnectionError",
+    "ApiError",
+    "ApiTimeoutError",
     "ApprovalHold",
+    "ApprovalTimeoutError",
+    "AsyncClient",
     "AsyncFinn",
     "AsyncPaginator",
     "AuthenticationError",
     "BadRequestError",
+    "Client",
     "ConflictError",
+    "FieldError",
     "Finn",
     "FinnApprovalTimeoutError",
     "FinnConnectionError",
@@ -86,13 +109,18 @@ __all__ = [
     "PendingApproval",
     "PermissionDeniedError",
     "RateLimitError",
+    "SdkError",
     "SyncPaginator",
+    "WebhookAgentFields",
     "WebhookEvent",
+    "WebhookVerificationError",
     "__version__",
     "code_for_status",
     "honours_idempotency_key",
     "idempotency_key",
     "is_pending_approval",
+    "legacy_error_code",
+    "neutral_error_code",
     "parse_retry_after",
     "parse_signature_header",
     "read_webhook_header",

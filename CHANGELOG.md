@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+Needs the backend release that serves `/v1/assistants` and accepts `Api-Version` / `X-Org-Id` (wave 3 P2). Do not
+publish before that release is live in production.
+
+### Added
+
+- `client.assistants`: the Finns resource under its new name and path, `/v1/assistants`. Same methods (`list`,
+  `retrieve`, `get_flow`, ...). Types follow the spec's new names (`finn.types.Assistant`, `AssistantSummary`, ...);
+  the old names stay as aliases of the new ones.
+- Neutral names for the same classes, so `except` and `isinstance` work with either: `Client` (`Finn`), `AsyncClient`
+  (`AsyncFinn`), `SdkError`, `ApiError`, `ApiConnectionError`, `ApiTimeoutError`, `ApprovalTimeoutError`,
+  `WebhookVerificationError`, `FieldError`; `DEFAULT_API_VERSION`.
+- `FinnError.has_code(code)` matches a renamed error code by its old or its new name (`finn_not_found` /
+  `assistant_not_found`, ...), and `FinnError.legacy_code` gives the old name. `RENAMED_ERROR_CODES`,
+  `neutral_error_code()` and `legacy_error_code()` export the mapping.
+- `WebhookAgentFields` types `agent_id` / `agent_name`, which the API now sends beside `finn_id` / `finn_name` in call
+  events' `data`.
+
+### Changed
+
+- Requests send `Api-Version` and `X-Org-Id` instead of `Finn-Version` and `Finn-Org` (the API accepts both names but
+  rejects a request carrying both with different values, so the SDK sends only the new ones). A `Finn-Version` or
+  `Finn-Org` passed in `default_headers` or `extra_headers` is sent under its new name.
+- The Finns resource calls `/v1/assistants` instead of `/v1/finns`. Errors from it now carry the neutral codes
+  (`assistant_not_found`, `assistant_not_yours`, `assistant_in_use`, ...): compare with `e.has_code()` to accept both.
+
+### Deprecated
+
+- `client.finns`: the same object as `client.assistants`; the first access per process emits a `DeprecationWarning`.
+
 ## 0.5.1 (unreleased)
 
 ### Added

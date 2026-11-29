@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import warnings
 
 import pytest
 from helpers import async_client, json_
@@ -24,8 +25,10 @@ def test_async_headers_query_and_body():
 
     calls = run(go())
     assert calls[0].headers["authorization"] == "Bearer finn_live_test_key"
-    assert calls[0].headers["finn-org"] == "org-a"
-    assert calls[0].headers["finn-version"] == "2026-11-01"
+    assert calls[0].headers["x-org-id"] == "org-a"
+    assert calls[0].headers["api-version"] == "2026-11-01"
+    assert "finn-org" not in calls[0].headers
+    assert "finn-version" not in calls[0].headers
     assert calls[0].headers["idempotency-key"]
     assert str(calls[1].url) == "https://api.hirefinn.ai/v1/calls?status=completed&limit=5"
 
@@ -46,9 +49,14 @@ def test_async_retries_honour_retry_after_and_keep_the_key():
 
 def test_async_errors_and_connection_errors():
     async def go():
-        a, _, _ = async_client([json_(404, {"error": "finn_not_found", "message": "No such Finn"})])
-        with pytest.raises(NotFoundError):
-            await a.finns.retrieve("x")
+        a, a_calls, _ = async_client([json_(404, {"error": "finn_not_found", "message": "No such Finn"})])
+        with pytest.raises(NotFoundError) as ei:
+            await a.assistants.retrieve("x")
+        assert ei.value.has_code("assistant_not_found")
+        assert str(a_calls[0].url) == "https://api.hirefinn.ai/v1/assistants/x"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            assert a.finns is a.assistants
         b, calls, _ = async_client([httpx.ConnectError("down")], max_retries=1)
         with pytest.raises(FinnConnectionError):
             await b.wallet.retrieve()

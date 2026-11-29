@@ -187,8 +187,7 @@ class CallFlow(TypedDict):
     canvas_workflow: CanvasWorkflow
 
 
-class Finn(TypedDict):
-    "A voice agent. List, retrieve, create and update all return this full object."
+class _AssistantRequired(TypedDict):
     id: str
     name: str
     status: str
@@ -211,6 +210,11 @@ class Finn(TypedDict):
     call_flow: Any
     created_at: str
     updated_at: str
+
+
+class Assistant(_AssistantRequired, total=False):
+    "A voice agent. List, retrieve, create and update all return this full object."
+    channel: Literal['voice', 'chat']
 
 
 class HandoffNumberInput(TypedDict):
@@ -240,12 +244,12 @@ class CallFlowInput(_CallFlowInputRequired, total=False):
     enabled: bool
 
 
-class _CreateFinnRequestRequired(TypedDict):
+class _CreateAssistantRequestRequired(TypedDict):
     name: str
     voice: str
 
 
-class CreateFinnRequest(_CreateFinnRequestRequired, total=False):
+class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
     "Only these fields are accepted; any other field returns `400 invalid_request`. Strings are trimmed."
     language: Optional[str]
     time_zone: Optional[str]
@@ -264,7 +268,7 @@ class CreateFinnRequest(_CreateFinnRequestRequired, total=False):
     call_flow: Any
 
 
-class UpdateFinnRequest(TypedDict, total=False):
+class UpdateAssistantRequest(TypedDict, total=False):
     "Send only the fields to change, at least one. Fields you don't send keep their values, including dashboard settings the API doesn't expose. `null` clears a field, except `name` and `voice`. On the text fields an empty string also clears the value. Any other field returns `400 invalid_request`."
     name: str
     voice: str
@@ -285,7 +289,7 @@ class UpdateFinnRequest(TypedDict, total=False):
     call_flow: Any
 
 
-class DeletedFinn(TypedDict):
+class DeletedAssistant(TypedDict):
     id: str
     deleted: Literal[True]
 
@@ -580,24 +584,24 @@ class DeploymentAnalytics(TypedDict, total=False):
     last_call_at: Optional[str]
 
 
-class FinnPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
+class AssistantPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
     answer: Optional[str]
     count: int
 
 
-class FinnPostCallAnalysisQuestionsItem(TypedDict, total=False):
+class AssistantPostCallAnalysisQuestionsItem(TypedDict, total=False):
     question_name: str
     question_type: Optional[str]
     total_answers: int
     needs_review: int
-    answers: List[FinnPostCallAnalysisQuestionsItemAnswersItem]
+    answers: List[AssistantPostCallAnalysisQuestionsItemAnswersItem]
 
 
-class FinnPostCallAnalysis(TypedDict, total=False):
+class AssistantPostCallAnalysis(TypedDict, total=False):
     "A Finn's post-call answers aggregated across its calls."
     finn_id: str
     calls_analyzed: int
-    questions: List[FinnPostCallAnalysisQuestionsItem]
+    questions: List[AssistantPostCallAnalysisQuestionsItem]
 
 
 class KnowledgeBaseDocument(TypedDict):
@@ -1421,119 +1425,119 @@ class ApiKeyInfoList(TypedDict):
     has_more: bool
 
 
-class FinnSummary(TypedDict, total=False):
+class AssistantSummary(TypedDict, total=False):
     id: str
     name: Optional[str]
     status: Optional[str]
 
 
-class FinnFlowSummaryNodesItem(TypedDict, total=False):
+class AssistantFlowSummaryNodesItem(TypedDict, total=False):
     id: str
     type: Optional[str]
     label: Optional[str]
 
 
-FinnFlowSummaryEdgesItem = TypedDict('FinnFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
+AssistantFlowSummaryEdgesItem = TypedDict('AssistantFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
 
 
-class FinnFlowSummary(TypedDict, total=False):
+class AssistantFlowSummary(TypedDict, total=False):
     "The call flow canvas, summarized. It runs instead of the prompt only when `enabled` is true."
     enabled: bool
-    nodes: List[FinnFlowSummaryNodesItem]
-    edges: List[FinnFlowSummaryEdgesItem]
+    nodes: List[AssistantFlowSummaryNodesItem]
+    edges: List[AssistantFlowSummaryEdgesItem]
     updated_at: Optional[str]
 
 
-class FinnFlow(TypedDict, total=False):
-    finn: FinnSummary
-    flow: FinnFlowSummary
+class AssistantFlow(TypedDict, total=False):
+    finn: AssistantSummary
+    flow: AssistantFlowSummary
 
 
-class FinnHandbookPersonality(TypedDict, total=False):
+class AssistantHandbookPersonality(TypedDict, total=False):
     defaultToneEnabled: bool
     defaultTone: Literal['professional', 'professional_conversational']
     naturalFillerWords: bool
     highEmpathy: bool
 
 
-class FinnHandbookAccuracy(TypedDict, total=False):
+class AssistantHandbookAccuracy(TypedDict, total=False):
     echoVerification: bool
     natoPhonetic: bool
     speechNormalization: bool
     smartMatching: bool
 
 
-class FinnHandbookTrustSafety(TypedDict, total=False):
+class AssistantHandbookTrustSafety(TypedDict, total=False):
     aiDisclosure: bool
     scopeBoundaries: bool
 
 
-class FinnHandbook(TypedDict, total=False):
+class AssistantHandbook(TypedDict, total=False):
     "Agent handbook switches. The prompt text each one adds is Finn's own."
-    personality: FinnHandbookPersonality
-    accuracy: FinnHandbookAccuracy
-    trustSafety: FinnHandbookTrustSafety
+    personality: AssistantHandbookPersonality
+    accuracy: AssistantHandbookAccuracy
+    trustSafety: AssistantHandbookTrustSafety
 
 
-class FinnSettingsKnowledgeItem(TypedDict, total=False):
+class AssistantSettingsKnowledgeItem(TypedDict, total=False):
     name: str
     type: Optional[str]
     added: Optional[str]
 
 
-class FinnSettings(TypedDict, total=False):
-    finn: FinnSummary
-    handbook: FinnHandbook
+class AssistantSettings(TypedDict, total=False):
+    finn: AssistantSummary
+    handbook: AssistantHandbook
     handbook_saved: bool
     speech_settings: Optional[Dict[str, Any]]
-    flow: FinnFlowSummary
+    flow: AssistantFlowSummary
     task_settings: Dict[str, Any]
-    knowledge: List[FinnSettingsKnowledgeItem]
+    knowledge: List[AssistantSettingsKnowledgeItem]
 
 
-class FinnVariableUse(TypedDict, total=False):
+class AssistantVariableUse(TypedDict, total=False):
     name: str
     found_in: List[str]
 
 
-class FinnVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
+class AssistantVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
     name: str
     type: Optional[str]
     description: Optional[str]
     choices: List[str]
 
 
-class FinnVariablesVariables(TypedDict, total=False):
-    placeholders: List[FinnVariableUse]
-    dynamic_variables: List[FinnVariableUse]
+class AssistantVariablesVariables(TypedDict, total=False):
+    placeholders: List[AssistantVariableUse]
+    dynamic_variables: List[AssistantVariableUse]
     mapping: Dict[str, str]
     mapping_enabled: bool
-    post_call_fields: List[FinnVariablesVariablesPostCallFieldsItem]
+    post_call_fields: List[AssistantVariablesVariablesPostCallFieldsItem]
 
 
-class FinnVariables(TypedDict, total=False):
-    finn: FinnSummary
-    variables: FinnVariablesVariables
+class AssistantVariables(TypedDict, total=False):
+    finn: AssistantSummary
+    variables: AssistantVariablesVariables
 
 
-class _UpdateFinnVariablesRequestPostCallFieldsItemRequired(TypedDict):
+class _UpdateAssistantVariablesRequestPostCallFieldsItemRequired(TypedDict):
     name: str
     type: Literal['Text', 'Selector', 'Yes/No', 'Number']
 
 
-class UpdateFinnVariablesRequestPostCallFieldsItem(_UpdateFinnVariablesRequestPostCallFieldsItemRequired, total=False):
+class UpdateAssistantVariablesRequestPostCallFieldsItem(_UpdateAssistantVariablesRequestPostCallFieldsItemRequired, total=False):
     description: str
     choices: List[str]
 
 
-class UpdateFinnVariablesRequest(TypedDict, total=False):
+class UpdateAssistantVariablesRequest(TypedDict, total=False):
     set_mapping: Dict[str, str]
     remove_mapping: List[str]
     mapping_enabled: bool
-    post_call_fields: List[UpdateFinnVariablesRequestPostCallFieldsItem]
+    post_call_fields: List[UpdateAssistantVariablesRequestPostCallFieldsItem]
 
 
-class FinnShareLink(TypedDict, total=False):
+class AssistantShareLink(TypedDict, total=False):
     url: str
     enabled: bool
     expires_at: Optional[str]
@@ -1675,31 +1679,31 @@ class RetrieveCallResponse(TypedDict):
     data: Call
 
 
-class ListFinnsResponse(TypedDict):
+class ListAssistantsResponse(TypedDict):
     success: Literal[True]
-    data: List[Finn]
+    data: List[Assistant]
     limit: int
     offset: int
 
 
-class CreateFinnResponse(TypedDict):
+class CreateAssistantResponse(TypedDict):
     success: Literal[True]
-    data: Finn
+    data: Assistant
 
 
-class RetrieveFinnResponse(TypedDict):
+class RetrieveAssistantResponse(TypedDict):
     success: Literal[True]
-    data: Finn
+    data: Assistant
 
 
-class UpdateFinnResponse(TypedDict):
+class UpdateAssistantResponse(TypedDict):
     success: Literal[True]
-    data: Finn
+    data: Assistant
 
 
-class DeleteFinnResponse(TypedDict):
+class DeleteAssistantResponse(TypedDict):
     success: Literal[True]
-    data: DeletedFinn
+    data: DeletedAssistant
 
 
 class ListKnowledgeBaseResponse(TypedDict):
@@ -1722,6 +1726,123 @@ class AddKnowledgeBaseDocumentBody2(TypedDict):
 class AddKnowledgeBaseDocumentResponse(TypedDict):
     success: Literal[True]
     data: KnowledgeBaseDocument
+
+
+class GetAssistantPostCallAnalysisResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantPostCallAnalysis
+
+
+class _GenerateAssistantBodyRequired(TypedDict):
+    brief: str
+
+
+class GenerateAssistantBody(_GenerateAssistantBodyRequired, total=False):
+    voice: str
+    language: str
+
+
+class GenerateAssistantResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class GetAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class EnableAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class DisableAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class GetAssistantSettingsResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantSettings
+
+
+class GetAssistantVariablesResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantVariables
+
+
+class UpdateAssistantVariablesResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantVariables
+
+
+class UpdateAssistantHandbookBody(TypedDict):
+    handbook: Dict[str, Any]
+
+
+class UpdateAssistantHandbookResponseData(TypedDict, total=False):
+    finn: AssistantSummary
+    handbook: AssistantHandbook
+    schema_version: int
+
+
+class UpdateAssistantHandbookResponse(TypedDict):
+    success: Literal[True]
+    data: UpdateAssistantHandbookResponseData
+
+
+class UpdateAssistantSpeechSettingsBody(TypedDict):
+    speech_settings: Dict[str, Any]
+
+
+class UpdateAssistantSpeechSettingsResponseData(TypedDict, total=False):
+    finn: AssistantSummary
+    speech_settings: Optional[Dict[str, Any]]
+
+
+class UpdateAssistantSpeechSettingsResponse(TypedDict):
+    success: Literal[True]
+    data: UpdateAssistantSpeechSettingsResponseData
+
+
+class UpdateAssistantDraftResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class DuplicateAssistantBody(TypedDict, total=False):
+    name: str
+
+
+class DuplicateAssistantResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class GetAssistantShareLinkResponse(TypedDict):
+    success: Literal[True]
+    data: Any
+
+
+class CreateAssistantShareLinkResponse200(TypedDict):
+    success: Literal[True]
+    data: AssistantShareLink
+
+
+class CreateAssistantShareLinkResponse201(TypedDict):
+    success: Literal[True]
+    data: AssistantShareLink
+
+
+class GetAssistantStatsResponse(TypedDict):
+    success: Literal[True]
+    data: Dict[str, Any]
+
+
+class GetAssistantOutcomesResponse(TypedDict):
+    success: Literal[True]
+    data: Dict[str, Any]
 
 
 class ListVoicesResponse(TypedDict):
@@ -1856,11 +1977,6 @@ class ListWalletTransactionsResponse(TypedDict):
 class GetDeploymentAnalyticsResponse(TypedDict):
     success: Literal[True]
     data: DeploymentAnalytics
-
-
-class GetFinnPostCallAnalysisResponse(TypedDict):
-    success: Literal[True]
-    data: FinnPostCallAnalysis
 
 
 class ListDoNotCallResponse(TypedDict):
@@ -2026,118 +2142,6 @@ class SendChatMessageResponse(TypedDict, total=False):
 
 class ListChatContactsResponse(ChatList, total=False):
     total: Optional[int]
-
-
-class _GenerateFinnBodyRequired(TypedDict):
-    brief: str
-
-
-class GenerateFinnBody(_GenerateFinnBodyRequired, total=False):
-    voice: str
-    language: str
-
-
-class GenerateFinnResponse(TypedDict):
-    success: Literal[True]
-    data: Finn
-
-
-class GetFinnFlowResponse(TypedDict):
-    success: Literal[True]
-    data: FinnFlow
-
-
-class EnableFinnFlowResponse(TypedDict):
-    success: Literal[True]
-    data: FinnFlow
-
-
-class DisableFinnFlowResponse(TypedDict):
-    success: Literal[True]
-    data: FinnFlow
-
-
-class GetFinnSettingsResponse(TypedDict):
-    success: Literal[True]
-    data: FinnSettings
-
-
-class GetFinnVariablesResponse(TypedDict):
-    success: Literal[True]
-    data: FinnVariables
-
-
-class UpdateFinnVariablesResponse(TypedDict):
-    success: Literal[True]
-    data: FinnVariables
-
-
-class UpdateFinnHandbookBody(TypedDict):
-    handbook: Dict[str, Any]
-
-
-class UpdateFinnHandbookResponseData(TypedDict, total=False):
-    finn: FinnSummary
-    handbook: FinnHandbook
-    schema_version: int
-
-
-class UpdateFinnHandbookResponse(TypedDict):
-    success: Literal[True]
-    data: UpdateFinnHandbookResponseData
-
-
-class UpdateFinnSpeechSettingsBody(TypedDict):
-    speech_settings: Dict[str, Any]
-
-
-class UpdateFinnSpeechSettingsResponseData(TypedDict, total=False):
-    finn: FinnSummary
-    speech_settings: Optional[Dict[str, Any]]
-
-
-class UpdateFinnSpeechSettingsResponse(TypedDict):
-    success: Literal[True]
-    data: UpdateFinnSpeechSettingsResponseData
-
-
-class UpdateFinnDraftResponse(TypedDict):
-    success: Literal[True]
-    data: Finn
-
-
-class DuplicateFinnBody(TypedDict, total=False):
-    name: str
-
-
-class DuplicateFinnResponse(TypedDict):
-    success: Literal[True]
-    data: Finn
-
-
-class GetFinnShareLinkResponse(TypedDict):
-    success: Literal[True]
-    data: Any
-
-
-class CreateFinnShareLinkResponse200(TypedDict):
-    success: Literal[True]
-    data: FinnShareLink
-
-
-class CreateFinnShareLinkResponse201(TypedDict):
-    success: Literal[True]
-    data: FinnShareLink
-
-
-class GetFinnStatsResponse(TypedDict):
-    success: Literal[True]
-    data: Dict[str, Any]
-
-
-class GetFinnOutcomesResponse(TypedDict):
-    success: Literal[True]
-    data: Dict[str, Any]
 
 
 class ListSalesProspectsResponse(ChatList, total=False):
@@ -2408,3 +2412,18 @@ class TestChatAgentBody(_TestChatAgentBodyRequired, total=False):
     channel: str
     session: str
 
+
+Finn = Assistant
+CreateFinnRequest = CreateAssistantRequest
+UpdateFinnRequest = UpdateAssistantRequest
+DeletedFinn = DeletedAssistant
+FinnPostCallAnalysis = AssistantPostCallAnalysis
+FinnSummary = AssistantSummary
+FinnFlowSummary = AssistantFlowSummary
+FinnFlow = AssistantFlow
+FinnHandbook = AssistantHandbook
+FinnSettings = AssistantSettings
+FinnVariableUse = AssistantVariableUse
+FinnVariables = AssistantVariables
+UpdateFinnVariablesRequest = UpdateAssistantVariablesRequest
+FinnShareLink = AssistantShareLink

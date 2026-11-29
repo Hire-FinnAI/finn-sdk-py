@@ -15,6 +15,7 @@ from __future__ import annotations
 import email.utils
 import re
 import time
+from types import MappingProxyType
 from typing import Any, Dict, List, Mapping, Optional, Type, cast
 
 from ._compat import TypedDict
@@ -42,6 +43,32 @@ _CODE_FOR_STATUS = {
     503: "unavailable",
     504: "unavailable",
 }
+
+
+#: Error codes the API renamed: old code -> its neutral successor. The new paths (``/assistants``, ...) answer the
+#: neutral code; the old paths answered the old one. ``FinnError.has_code`` matches either name.
+RENAMED_ERROR_CODES: Mapping[str, str] = MappingProxyType({
+    "finn_not_found": "assistant_not_found",
+    "finn_in_use": "assistant_in_use",
+    "finn_paused": "assistant_paused",
+    "finn_not_draft": "assistant_not_draft",
+    "finn_not_yours": "assistant_not_yours",
+    "invalid_finn_id": "invalid_assistant_id",
+    "invalid_finn_version": "invalid_api_version",
+})
+_LEGACY_FOR_NEUTRAL = {neutral: old for old, neutral in RENAMED_ERROR_CODES.items()}
+
+
+def neutral_error_code(code: str) -> str:
+    """The neutral name of an error code: ``finn_not_found`` -> ``assistant_not_found``; any other code as it is."""
+    return RENAMED_ERROR_CODES.get(code, code)
+
+
+def legacy_error_code(code: str) -> Optional[str]:
+    """The old name of a renamed error code (``assistant_not_found`` -> ``finn_not_found``); None if never renamed."""
+    if code in _LEGACY_FOR_NEUTRAL:
+        return _LEGACY_FOR_NEUTRAL[code]
+    return code if code in RENAMED_ERROR_CODES else None
 
 
 def code_for_status(status: int) -> str:
@@ -76,8 +103,12 @@ class FinnError(FinnSdkError):
         self.message = message
         #: HTTP status.
         self.status = status
-        #: Stable error code, e.g. ``invalid_request``, ``insufficient_scope``, ``finn_not_found``.
+        #: Stable error code as the API sent it, e.g. ``invalid_request``, ``insufficient_scope``,
+        #: ``assistant_not_found`` (neutral names on the current paths).
         self.code = code
+        #: The old name of a renamed code (``finn_not_found`` for ``assistant_not_found``, see RENAMED_ERROR_CODES),
+        #: else None. Prefer ``has_code()``.
+        self.legacy_code = legacy_error_code(code) if isinstance(code, str) else None
         #: Matches the ``X-Request-Id`` response header; quote it to support.
         self.request_id = request_id
         #: Per-field problems (unified shape only; ``[]`` otherwise).
@@ -99,6 +130,11 @@ class FinnError(FinnSdkError):
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(status={self.status}, code={self.code!r}, message={self.message!r})"
+
+    def has_code(self, code: str) -> bool:
+        """True when this error's code is ``code`` by its old or its neutral name: ``has_code("finn_not_found")`` and
+        ``has_code("assistant_not_found")`` both match either answer."""
+        return isinstance(self.code, str) and neutral_error_code(self.code) == neutral_error_code(code)
 
     @classmethod
     def from_response(
@@ -285,3 +321,18 @@ def _str(v: Any) -> Optional[str]:
 
 def _default_message(status: int, reason: str) -> str:
     return f"Finn API request failed with status {status}{(' ' + reason) if reason else ''}."
+
+
+# Neutral names of the error classes: the same classes, so ``except`` and ``isinstance`` work with either name.
+#: The neutral name of ``FinnSdkError``.
+SdkError = FinnSdkError
+#: The neutral name of ``FinnError``.
+ApiError = FinnError
+#: The neutral name of ``FinnConnectionError``.
+ApiConnectionError = FinnConnectionError
+#: The neutral name of ``FinnTimeoutError``.
+ApiTimeoutError = FinnTimeoutError
+#: The neutral name of ``FinnApprovalTimeoutError``.
+ApprovalTimeoutError = FinnApprovalTimeoutError
+#: The neutral name of ``FinnFieldError``.
+FieldError = FinnFieldError

@@ -114,12 +114,13 @@ def test_cursor_pagination_on_new_lists():
     assert "cursor=c2" in str(calls[1].url)
 
 
-def test_finn_org_comes_from_the_org_option_not_a_method_argument():
+def test_org_header_comes_from_the_org_option_not_a_method_argument():
     finn, calls, _ = client([json_(200, {"data": []})], org="org-a")
-    finn.finns.get_flow("f1", org="org-b")
-    assert calls[0].headers["finn-org"] == "org-b"
+    finn.assistants.get_flow("f1", org="org-b")
+    assert calls[0].headers["x-org-id"] == "org-b"
     for _, entry in METHODS:
-        assert "finn_org" not in str(OPS[entry["op"]].headers)
+        for name in ("finn_org", "finn_version", "x_org_id", "api_version"):
+            assert name not in str(OPS[entry["op"]].headers)
 
 
 def test_sales_is_marked_experimental():
@@ -134,7 +135,7 @@ def test_generated_names_mirror_the_typescript_sdk():
     # Same names as finn-sdk-ts (scripts/generate.mjs), in snake_case.
     from finn._generated import OPERATIONS
 
-    assert OPERATIONS["getFinnFlow"] == ("get", "/finns/{finn_id}/flow", "finns.get_flow", False)
+    assert OPERATIONS["getAssistantFlow"] == ("get", "/assistants/{assistant_id}/flow", "assistants.get_flow", False)
     assert OPERATIONS["searchCrmRecords"][2] == "crm.search_records"
     assert OPERATIONS["listWebhookEndpoints"][2] == "webhooks.list_endpoints"
     assert OPERATIONS["listEventTypes"][2] == "webhooks.list_event_types"
