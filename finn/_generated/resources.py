@@ -21,7 +21,7 @@ from .._resource import AsyncResource, Resource
 from .._types import ApprovalHold
 from . import schemas as t
 
-__all__ = ['Calls', 'Finns', 'Voices', 'PhoneNumbers', 'Audiences', 'Deployments', 'Wallet', 'DoNotCall', 'Contacts', 'Cases', 'Approvals', 'Agents', 'ChatConversations', 'ChatContacts', 'Chat', 'Crm', 'Dialer', 'Webhooks', 'Organization', 'Sales', 'AsyncCalls', 'AsyncFinns', 'AsyncVoices', 'AsyncPhoneNumbers', 'AsyncAudiences', 'AsyncDeployments', 'AsyncWallet', 'AsyncDoNotCall', 'AsyncContacts', 'AsyncCases', 'AsyncApprovals', 'AsyncAgents', 'AsyncChatConversations', 'AsyncChatContacts', 'AsyncChat', 'AsyncCrm', 'AsyncDialer', 'AsyncWebhooks', 'AsyncOrganization', 'AsyncSales']
+__all__ = ['Calls', 'Assistants', 'Voices', 'PhoneNumbers', 'Audiences', 'Deployments', 'Wallet', 'DoNotCall', 'Contacts', 'Cases', 'Approvals', 'Agents', 'ChatConversations', 'ChatContacts', 'Chat', 'Crm', 'Dialer', 'Webhooks', 'Organization', 'Sales', 'AsyncCalls', 'AsyncAssistants', 'AsyncVoices', 'AsyncPhoneNumbers', 'AsyncAudiences', 'AsyncDeployments', 'AsyncWallet', 'AsyncDoNotCall', 'AsyncContacts', 'AsyncCases', 'AsyncApprovals', 'AsyncAgents', 'AsyncChatConversations', 'AsyncChatContacts', 'AsyncChat', 'AsyncCrm', 'AsyncDialer', 'AsyncWebhooks', 'AsyncOrganization', 'AsyncSales']
 
 
 class Calls(Resource):
@@ -74,278 +74,278 @@ class Calls(Resource):
 
 
 
-class Finns(Resource):
-    """Finns (voice agents)."""
+class Assistants(Resource):
+    """Assistants (voice agents): ``/assistants``."""
 
-    def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListFinnsResponse:
+    def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
         """List Finns.
 
-        ``GET /finns`` (listFinns).
+        ``GET /assistants`` (listAssistants).
         """
         return self._do(
-            'get', '/finns',
+            'get', '/assistants',
             path_params={}, query={'limit': limit, 'offset': offset, 'scope': scope},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.Finn]:
-        """Every item of listFinns, fetching pages as you iterate (offset pagination).
+    def list_all(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.Assistant]:
+        """Every item of listAssistants, fetching pages as you iterate (offset pagination).
         """
         return self._pager(
-            '/finns', offset_strategy('data'),
+            '/assistants', offset_strategy('data'),
             path_params={}, query={'limit': limit, 'offset': offset, 'scope': scope},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def create(self, body: t.CreateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateFinnResponse:
+    def create(self, body: t.CreateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAssistantResponse:
         """Create a Finn.
 
-        ``POST /finns`` (createFinn).
+        ``POST /assistants`` (createAssistant).
         """
         return self._do(
-            'post', '/finns',
+            'post', '/assistants',
             path_params={}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def retrieve(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveFinnResponse:
+    def retrieve(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveAssistantResponse:
         """Retrieve a Finn.
 
-        ``GET /finns/{finn_id}`` (retrieveFinn).
+        ``GET /assistants/{assistant_id}`` (retrieveAssistant).
         """
         return self._do(
-            'get', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def update(self, finn_id: str, body: t.UpdateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnResponse:
+    def update(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantResponse:
         """Update a Finn.
 
-        ``PATCH /finns/{finn_id}`` (updateFinn).
+        ``PATCH /assistants/{assistant_id}`` (updateAssistant).
         """
         return self._do(
-            'patch', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def delete(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteFinnResponse:
+    def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
         """Delete a Finn.
 
-        ``DELETE /finns/{finn_id}`` (deleteFinn).
+        ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
         """
         return self._do(
-            'delete', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'delete', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_knowledge_base(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
+    def list_knowledge_base(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
         """List a Finn's knowledge base documents.
 
-        ``GET /finns/{finn_id}/knowledge_base`` (listKnowledgeBase).
+        ``GET /assistants/{assistant_id}/knowledge_base`` (listKnowledgeBase).
         """
         return self._do(
-            'get', '/finns/{finn_id}/knowledge_base',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/knowledge_base',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def add_knowledge_base_document(self, finn_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
+    def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
         """Add a knowledge base document.
 
-        ``POST /finns/{finn_id}/knowledge_base`` (addKnowledgeBaseDocument).
+        ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
         """
         return self._do(
-            'post', '/finns/{finn_id}/knowledge_base',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/knowledge_base',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             files=files,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def post_call_analysis(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnPostCallAnalysisResponse:
+    def post_call_analysis(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantPostCallAnalysisResponse:
         """Get a Finn's post-call analysis.
 
-        ``GET /finns/{finn_id}/post_call_analysis`` (getFinnPostCallAnalysis).
+        ``GET /assistants/{assistant_id}/post_call_analysis`` (getAssistantPostCallAnalysis).
         """
         return self._do(
-            'get', '/finns/{finn_id}/post_call_analysis',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/post_call_analysis',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def generate(self, body: t.GenerateFinnBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateFinnResponse:
+    def generate(self, body: t.GenerateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateAssistantResponse:
         """Draft a Finn with AI.
 
-        ``POST /finns/generate`` (generateFinn).
+        ``POST /assistants/generate`` (generateAssistant).
         """
         return self._do(
-            'post', '/finns/generate',
+            'post', '/assistants/generate',
             path_params={}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnFlowResponse:
+    def get_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantFlowResponse:
         """Read a Finn's call flow.
 
-        ``GET /finns/{finn_id}/flow`` (getFinnFlow).
+        ``GET /assistants/{assistant_id}/flow`` (getAssistantFlow).
         """
         return self._do(
-            'get', '/finns/{finn_id}/flow',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/flow',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def enable_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableFinnFlowResponse:
+    def enable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableAssistantFlowResponse:
         """Turn a Finn's call flow on.
 
-        ``POST /finns/{finn_id}/flow/enable`` (enableFinnFlow).
+        ``POST /assistants/{assistant_id}/flow/enable`` (enableAssistantFlow).
         """
         return self._do(
-            'post', '/finns/{finn_id}/flow/enable',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/flow/enable',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def disable_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableFinnFlowResponse:
+    def disable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableAssistantFlowResponse:
         """Turn a Finn's call flow off.
 
-        ``POST /finns/{finn_id}/flow/disable`` (disableFinnFlow).
+        ``POST /assistants/{assistant_id}/flow/disable`` (disableAssistantFlow).
         """
         return self._do(
-            'post', '/finns/{finn_id}/flow/disable',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/flow/disable',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_settings(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnSettingsResponse:
+    def get_settings(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantSettingsResponse:
         """Read a Finn's settings.
 
-        ``GET /finns/{finn_id}/settings`` (getFinnSettings).
+        ``GET /assistants/{assistant_id}/settings`` (getAssistantSettings).
         """
         return self._do(
-            'get', '/finns/{finn_id}/settings',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/settings',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_variables(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnVariablesResponse:
+    def get_variables(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantVariablesResponse:
         """Read a Finn's variables.
 
-        ``GET /finns/{finn_id}/variables`` (getFinnVariables).
+        ``GET /assistants/{assistant_id}/variables`` (getAssistantVariables).
         """
         return self._do(
-            'get', '/finns/{finn_id}/variables',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/variables',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def update_variables(self, finn_id: str, body: t.UpdateFinnVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnVariablesResponse:
+    def update_variables(self, assistant_id: str, body: t.UpdateAssistantVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantVariablesResponse:
         """Edit a Finn's variables.
 
-        ``PATCH /finns/{finn_id}/variables`` (updateFinnVariables).
+        ``PATCH /assistants/{assistant_id}/variables`` (updateAssistantVariables).
         """
         return self._do(
-            'patch', '/finns/{finn_id}/variables',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/variables',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def update_handbook(self, finn_id: str, body: t.UpdateFinnHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnHandbookResponse:
+    def update_handbook(self, assistant_id: str, body: t.UpdateAssistantHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantHandbookResponse:
         """Edit a Finn's agent handbook.
 
-        ``PATCH /finns/{finn_id}/handbook`` (updateFinnHandbook).
+        ``PATCH /assistants/{assistant_id}/handbook`` (updateAssistantHandbook).
         """
         return self._do(
-            'patch', '/finns/{finn_id}/handbook',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/handbook',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def update_speech_settings(self, finn_id: str, body: t.UpdateFinnSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnSpeechSettingsResponse:
+    def update_speech_settings(self, assistant_id: str, body: t.UpdateAssistantSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantSpeechSettingsResponse:
         """Edit a Finn's speech settings.
 
-        ``PATCH /finns/{finn_id}/speech_settings`` (updateFinnSpeechSettings).
+        ``PATCH /assistants/{assistant_id}/speech_settings`` (updateAssistantSpeechSettings).
         """
         return self._do(
-            'patch', '/finns/{finn_id}/speech_settings',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/speech_settings',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def update_draft(self, finn_id: str, body: t.UpdateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnDraftResponse:
+    def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
         """Edit a draft Finn.
 
-        ``PATCH /finns/{finn_id}/draft`` (updateFinnDraft).
+        ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
         return self._do(
-            'patch', '/finns/{finn_id}/draft',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/draft',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def duplicate(self, finn_id: str, body: t.DuplicateFinnBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateFinnResponse:
+    def duplicate(self, assistant_id: str, body: t.DuplicateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateAssistantResponse:
         """Copy a Finn.
 
-        ``POST /finns/{finn_id}/duplicate`` (duplicateFinn).
+        ``POST /assistants/{assistant_id}/duplicate`` (duplicateAssistant).
         """
         return self._do(
-            'post', '/finns/{finn_id}/duplicate',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/duplicate',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_share_link(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnShareLinkResponse:
+    def get_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantShareLinkResponse:
         """Read a Finn's share link.
 
-        ``GET /finns/{finn_id}/share_link`` (getFinnShareLink).
+        ``GET /assistants/{assistant_id}/share_link`` (getAssistantShareLink).
         """
         return self._do(
-            'get', '/finns/{finn_id}/share_link',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/share_link',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def create_share_link(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateFinnShareLinkResponse200, t.CreateFinnShareLinkResponse201]:
+    def create_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateAssistantShareLinkResponse200, t.CreateAssistantShareLinkResponse201]:
         """Get or make a Finn's share link.
 
-        ``POST /finns/{finn_id}/share_link`` (createFinnShareLink).
+        ``POST /assistants/{assistant_id}/share_link`` (createAssistantShareLink).
         """
         return self._do(
-            'post', '/finns/{finn_id}/share_link',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/share_link',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_stats(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnStatsResponse:
+    def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
         """A Finn's call stats.
 
-        ``GET /finns/{finn_id}/stats`` (getFinnStats).
+        ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
         return self._do(
-            'get', '/finns/{finn_id}/stats',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/stats',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_outcomes(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnOutcomesResponse:
+    def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
         """Summarize a Finn's call outcomes.
 
-        ``GET /finns/{finn_id}/outcomes`` (getFinnOutcomes).
+        ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
         return self._do(
-            'get', '/finns/{finn_id}/outcomes',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/outcomes',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -2325,278 +2325,278 @@ class AsyncCalls(AsyncResource):
 
 
 
-class AsyncFinns(AsyncResource):
-    """Finns (voice agents)."""
+class AsyncAssistants(AsyncResource):
+    """Assistants (voice agents): ``/assistants``."""
 
-    async def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListFinnsResponse:
+    async def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
         """List Finns.
 
-        ``GET /finns`` (listFinns).
+        ``GET /assistants`` (listAssistants).
         """
         return await self._do(
-            'get', '/finns',
+            'get', '/assistants',
             path_params={}, query={'limit': limit, 'offset': offset, 'scope': scope},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.Finn]:
-        """Every item of listFinns, fetching pages as you iterate (offset pagination).
+    def list_all(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.Assistant]:
+        """Every item of listAssistants, fetching pages as you iterate (offset pagination).
         """
         return self._pager(
-            '/finns', offset_strategy('data'),
+            '/assistants', offset_strategy('data'),
             path_params={}, query={'limit': limit, 'offset': offset, 'scope': scope},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def create(self, body: t.CreateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateFinnResponse:
+    async def create(self, body: t.CreateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAssistantResponse:
         """Create a Finn.
 
-        ``POST /finns`` (createFinn).
+        ``POST /assistants`` (createAssistant).
         """
         return await self._do(
-            'post', '/finns',
+            'post', '/assistants',
             path_params={}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def retrieve(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveFinnResponse:
+    async def retrieve(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveAssistantResponse:
         """Retrieve a Finn.
 
-        ``GET /finns/{finn_id}`` (retrieveFinn).
+        ``GET /assistants/{assistant_id}`` (retrieveAssistant).
         """
         return await self._do(
-            'get', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def update(self, finn_id: str, body: t.UpdateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnResponse:
+    async def update(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantResponse:
         """Update a Finn.
 
-        ``PATCH /finns/{finn_id}`` (updateFinn).
+        ``PATCH /assistants/{assistant_id}`` (updateAssistant).
         """
         return await self._do(
-            'patch', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def delete(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteFinnResponse:
+    async def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
         """Delete a Finn.
 
-        ``DELETE /finns/{finn_id}`` (deleteFinn).
+        ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
         """
         return await self._do(
-            'delete', '/finns/{finn_id}',
-            path_params={'finn_id': finn_id}, query={},
+            'delete', '/assistants/{assistant_id}',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def list_knowledge_base(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
+    async def list_knowledge_base(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
         """List a Finn's knowledge base documents.
 
-        ``GET /finns/{finn_id}/knowledge_base`` (listKnowledgeBase).
+        ``GET /assistants/{assistant_id}/knowledge_base`` (listKnowledgeBase).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/knowledge_base',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/knowledge_base',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def add_knowledge_base_document(self, finn_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
+    async def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
         """Add a knowledge base document.
 
-        ``POST /finns/{finn_id}/knowledge_base`` (addKnowledgeBaseDocument).
+        ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
         """
         return await self._do(
-            'post', '/finns/{finn_id}/knowledge_base',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/knowledge_base',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             files=files,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def post_call_analysis(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnPostCallAnalysisResponse:
+    async def post_call_analysis(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantPostCallAnalysisResponse:
         """Get a Finn's post-call analysis.
 
-        ``GET /finns/{finn_id}/post_call_analysis`` (getFinnPostCallAnalysis).
+        ``GET /assistants/{assistant_id}/post_call_analysis`` (getAssistantPostCallAnalysis).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/post_call_analysis',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/post_call_analysis',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def generate(self, body: t.GenerateFinnBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateFinnResponse:
+    async def generate(self, body: t.GenerateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateAssistantResponse:
         """Draft a Finn with AI.
 
-        ``POST /finns/generate`` (generateFinn).
+        ``POST /assistants/generate`` (generateAssistant).
         """
         return await self._do(
-            'post', '/finns/generate',
+            'post', '/assistants/generate',
             path_params={}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnFlowResponse:
+    async def get_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantFlowResponse:
         """Read a Finn's call flow.
 
-        ``GET /finns/{finn_id}/flow`` (getFinnFlow).
+        ``GET /assistants/{assistant_id}/flow`` (getAssistantFlow).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/flow',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/flow',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def enable_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableFinnFlowResponse:
+    async def enable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableAssistantFlowResponse:
         """Turn a Finn's call flow on.
 
-        ``POST /finns/{finn_id}/flow/enable`` (enableFinnFlow).
+        ``POST /assistants/{assistant_id}/flow/enable`` (enableAssistantFlow).
         """
         return await self._do(
-            'post', '/finns/{finn_id}/flow/enable',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/flow/enable',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def disable_flow(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableFinnFlowResponse:
+    async def disable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableAssistantFlowResponse:
         """Turn a Finn's call flow off.
 
-        ``POST /finns/{finn_id}/flow/disable`` (disableFinnFlow).
+        ``POST /assistants/{assistant_id}/flow/disable`` (disableAssistantFlow).
         """
         return await self._do(
-            'post', '/finns/{finn_id}/flow/disable',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/flow/disable',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_settings(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnSettingsResponse:
+    async def get_settings(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantSettingsResponse:
         """Read a Finn's settings.
 
-        ``GET /finns/{finn_id}/settings`` (getFinnSettings).
+        ``GET /assistants/{assistant_id}/settings`` (getAssistantSettings).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/settings',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/settings',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_variables(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnVariablesResponse:
+    async def get_variables(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantVariablesResponse:
         """Read a Finn's variables.
 
-        ``GET /finns/{finn_id}/variables`` (getFinnVariables).
+        ``GET /assistants/{assistant_id}/variables`` (getAssistantVariables).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/variables',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/variables',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def update_variables(self, finn_id: str, body: t.UpdateFinnVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnVariablesResponse:
+    async def update_variables(self, assistant_id: str, body: t.UpdateAssistantVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantVariablesResponse:
         """Edit a Finn's variables.
 
-        ``PATCH /finns/{finn_id}/variables`` (updateFinnVariables).
+        ``PATCH /assistants/{assistant_id}/variables`` (updateAssistantVariables).
         """
         return await self._do(
-            'patch', '/finns/{finn_id}/variables',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/variables',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def update_handbook(self, finn_id: str, body: t.UpdateFinnHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnHandbookResponse:
+    async def update_handbook(self, assistant_id: str, body: t.UpdateAssistantHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantHandbookResponse:
         """Edit a Finn's agent handbook.
 
-        ``PATCH /finns/{finn_id}/handbook`` (updateFinnHandbook).
+        ``PATCH /assistants/{assistant_id}/handbook`` (updateAssistantHandbook).
         """
         return await self._do(
-            'patch', '/finns/{finn_id}/handbook',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/handbook',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def update_speech_settings(self, finn_id: str, body: t.UpdateFinnSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnSpeechSettingsResponse:
+    async def update_speech_settings(self, assistant_id: str, body: t.UpdateAssistantSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantSpeechSettingsResponse:
         """Edit a Finn's speech settings.
 
-        ``PATCH /finns/{finn_id}/speech_settings`` (updateFinnSpeechSettings).
+        ``PATCH /assistants/{assistant_id}/speech_settings`` (updateAssistantSpeechSettings).
         """
         return await self._do(
-            'patch', '/finns/{finn_id}/speech_settings',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/speech_settings',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def update_draft(self, finn_id: str, body: t.UpdateFinnRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateFinnDraftResponse:
+    async def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
         """Edit a draft Finn.
 
-        ``PATCH /finns/{finn_id}/draft`` (updateFinnDraft).
+        ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
         return await self._do(
-            'patch', '/finns/{finn_id}/draft',
-            path_params={'finn_id': finn_id}, query={},
+            'patch', '/assistants/{assistant_id}/draft',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def duplicate(self, finn_id: str, body: t.DuplicateFinnBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateFinnResponse:
+    async def duplicate(self, assistant_id: str, body: t.DuplicateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateAssistantResponse:
         """Copy a Finn.
 
-        ``POST /finns/{finn_id}/duplicate`` (duplicateFinn).
+        ``POST /assistants/{assistant_id}/duplicate`` (duplicateAssistant).
         """
         return await self._do(
-            'post', '/finns/{finn_id}/duplicate',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/duplicate',
+            path_params={'assistant_id': assistant_id}, query={},
             body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_share_link(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnShareLinkResponse:
+    async def get_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantShareLinkResponse:
         """Read a Finn's share link.
 
-        ``GET /finns/{finn_id}/share_link`` (getFinnShareLink).
+        ``GET /assistants/{assistant_id}/share_link`` (getAssistantShareLink).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/share_link',
-            path_params={'finn_id': finn_id}, query={},
+            'get', '/assistants/{assistant_id}/share_link',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def create_share_link(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateFinnShareLinkResponse200, t.CreateFinnShareLinkResponse201]:
+    async def create_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateAssistantShareLinkResponse200, t.CreateAssistantShareLinkResponse201]:
         """Get or make a Finn's share link.
 
-        ``POST /finns/{finn_id}/share_link`` (createFinnShareLink).
+        ``POST /assistants/{assistant_id}/share_link`` (createAssistantShareLink).
         """
         return await self._do(
-            'post', '/finns/{finn_id}/share_link',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/assistants/{assistant_id}/share_link',
+            path_params={'assistant_id': assistant_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_stats(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnStatsResponse:
+    async def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
         """A Finn's call stats.
 
-        ``GET /finns/{finn_id}/stats`` (getFinnStats).
+        ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/stats',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/stats',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_outcomes(self, finn_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetFinnOutcomesResponse:
+    async def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
         """Summarize a Finn's call outcomes.
 
-        ``GET /finns/{finn_id}/outcomes`` (getFinnOutcomes).
+        ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
         return await self._do(
-            'get', '/finns/{finn_id}/outcomes',
-            path_params={'finn_id': finn_id}, query={'from': from_, 'to': to},
+            'get', '/assistants/{assistant_id}/outcomes',
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 

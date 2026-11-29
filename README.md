@@ -79,8 +79,8 @@ Use the client as a context manager (`with Finn() as finn:`) or call `finn.close
 | --- | --- | --- |
 | `api_key` | env `FINN_API_KEY` | `wsk_live_...` org key, `wsk_test_...` test key, or OAuth `wsk_oat_...` token (older `finn_live_...`, `finn_test_...`, `finn_oat_...` keys keep working) |
 | `base_url` | `https://api.hirefinn.ai/v1` | |
-| `org` | none | `Finn-Org` header, for tokens that can use more than one org |
-| `version` | `"2026-11-01"` | `Finn-Version` header (`DEFAULT_FINN_VERSION`, the version this SDK was built against); `None` sends none |
+| `org` | none | `X-Org-Id` header (formerly `Finn-Org`), for tokens that can use more than one org |
+| `version` | `"2026-11-01"` | `Api-Version` header (formerly `Finn-Version`; `DEFAULT_FINN_VERSION`, the version this SDK was built against); `None` sends none |
 | `max_retries` | `2` | Retries after the first attempt |
 | `timeout` | `60` | Seconds per attempt |
 | `auto_idempotency` | `True` | Generate `Idempotency-Key` on spending/outward writes |
@@ -98,7 +98,7 @@ replace `Authorization`.
 | Attribute | Methods |
 | --- | --- |
 | `calls` | `create`, `list`, `list_all`, `retrieve` |
-| `finns` | `list`, `list_all`, `create`, `retrieve`, `update`, `delete`, `list_knowledge_base`, `add_knowledge_base_document`, `post_call_analysis` |
+| `assistants` (`finns` is a deprecated alias) | `list`, `list_all`, `create`, `retrieve`, `update`, `delete`, `list_knowledge_base`, `add_knowledge_base_document`, `post_call_analysis` |
 | `voices` | `list`, `list_all`, `retrieve` |
 | `phone_numbers` | `list`, `list_all`, `search_available`, `rent`, `retrieve`, `release` |
 | `audiences` | `list`, `list_all`, `create`, `retrieve`, `archive`, `list_contacts`, `list_all_contacts`, `add_contacts`, `remove_contact` |
@@ -119,7 +119,7 @@ The SDK covers **165 of 165** operations in the spec (Finn API v1):
 
 | Property | Generated methods |
 |---|---|
-| `finn.finns` | `generate`, `get_flow`, `enable_flow`, `disable_flow`, `get_settings`, `get_variables`, `update_variables`, `update_handbook`, `update_speech_settings`, `update_draft`, `duplicate`, `get_share_link`, `create_share_link`, `get_stats`, `get_outcomes` |
+| `finn.assistants` | `generate`, `get_flow`, `enable_flow`, `disable_flow`, `get_settings`, `get_variables`, `update_variables`, `update_handbook`, `update_speech_settings`, `update_draft`, `duplicate`, `get_share_link`, `create_share_link`, `get_stats`, `get_outcomes` |
 | `finn.agents` | `archive` |
 | `finn.chat` | `get_agent`, `update_agent`, `test_agent` |
 | `finn.crm` | `get_setup`, `get_filter_schema`, `search_records`, `query_records`, `count_records`, `count_records_by_stage`, `get_record`, `update_record`, `get_record_timeline`, `get_stage_gate`, `list_record_documents`, `list_record_files`, `attach_file`, `get_forms_checklist`, `list_form_submissions`, `list_form_drafts`, `list_forms`, `list_follow_ups`, `list_all_follow_ups`, `get_follow_up_stats`, `get_my_work`, `list_views`, `save_view`, `get_summary`, `get_stage_counts`, `get_speed`, `list_duplicates`, `ask`, `add_note`, `create_follow_up`, `update_follow_up`, `create_record`, `set_stage_check`, `assign_reference_no`, `set_document_status`, `save_form_draft`, `draft_document`, `move_record_stage`, `submit_form`, `create_form_link`, `create_upload_link`, `guess_import_columns`, `import_records` |
@@ -130,7 +130,7 @@ The SDK covers **165 of 165** operations in the spec (Finn API v1):
 <!-- generated:coverage:end -->
 
 Generated methods are named after the spec's `operationId` without the area's noun, in snake_case, the same names
-as the TypeScript SDK (`getFinnFlow` is `finn.finns.get_flow`, `searchCrmRecords` is `finn.crm.search_records`).
+as the TypeScript SDK (`getAssistantFlow` is `finn.assistants.get_flow`, `searchCrmRecords` is `finn.crm.search_records`).
 List operations that page by `cursor` also get a `list_all...` paginator. `finn.sales` is **experimental**: the Sales
 API is switched off for every organization, so its calls answer an error until it is on for yours, and its names and
 shapes may change without a major version.
@@ -140,7 +140,7 @@ are keyword arguments (`from` is spelled `from_`). Knowledge-base uploads take `
 
 ```python
 with open("policy.pdf", "rb") as f:
-    finn.finns.add_knowledge_base_document(finn_id, {"name": "Refund policy"}, files={"file": f})
+    finn.assistants.add_knowledge_base_document(finn_id, {"name": "Refund policy"}, files={"file": f})
 ```
 
 Endpoints newer than this SDK go through `request` (typed by method and path) or
@@ -164,7 +164,7 @@ Only requests that are safe to repeat are retried: `GET`, `PUT`, `DELETE`, and `
 `Idempotency-Key` **on a route that dedupes by it** (`finn.IDEMPOTENT_WRITE_ROUTES`: calls, phone numbers,
 deployments, chat start/send, agents, case start, `/crm/*` writes, sales play runs and draft skips, webhook endpoint create,
 and the rolling-out dialer follow-up done / call notes and chat agent update / test turn). Other writes,
-such as `finns.create` or `contacts.create`, are sent once even with a key, because the API ignores the key there and
+such as `assistants.create` or `contacts.create`, are sent once even with a key, because the API ignores the key there and
 a retry after a lost response could create a duplicate. Check with `finn.honours_idempotency_key(method, path)`.
 
 ## Idempotency keys
@@ -179,8 +179,8 @@ finn.calls.create(body, idempotency_key=f"order-{order_id}")
 finn.calls.create(body, idempotency_key=False)
 ```
 
-A key you pass to a write outside `IDEMPOTENT_WRITE_ROUTES` (for example `finns.create`) is sent, but the API
-ignores it there, so the SDK does not retry that write. Check with `finns.list` before creating again.
+A key you pass to a write outside `IDEMPOTENT_WRITE_ROUTES` (for example `assistants.create`) is sent, but the API
+ignores it there, so the SDK does not retry that write. Check with `assistants.list` before creating again.
 
 ## Webhooks
 
@@ -223,7 +223,7 @@ Every API error raises `finn.FinnError` (or a subclass by status: `BadRequestErr
 from finn import FinnError, NotFoundError
 
 try:
-    finn.finns.retrieve(finn_id)
+    finn.assistants.retrieve(finn_id)
 except NotFoundError:
     ...
 except FinnError as e:
@@ -236,6 +236,16 @@ except FinnError as e:
 
 No HTTP answer at all raises `FinnConnectionError` (`FinnTimeoutError` when an attempt timed out).
 `FinnSdkError` is the base of everything the SDK raises.
+
+Some error codes were renamed with the `/assistants` path (`finn_not_found` is now `assistant_not_found`, and so on:
+`RENAMED_ERROR_CODES`). `e.code` is what the API sent; `e.has_code("finn_not_found")` matches either name, and
+`e.legacy_code` gives the old one.
+
+### Neutral names
+
+The same classes are also exported under neutral names, so `except` and `isinstance` work with either: `Client`
+(`Finn`), `AsyncClient` (`AsyncFinn`), `SdkError`, `ApiError`, `ApiConnectionError`, `ApiTimeoutError`,
+`ApprovalTimeoutError`, `WebhookVerificationError`, `FieldError`.
 
 ## Approvals
 

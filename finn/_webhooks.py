@@ -42,11 +42,29 @@ WEBHOOK_EVENT_HEADER = LEGACY_WEBHOOK_HEADERS["event"]
 DEFAULT_WEBHOOK_TOLERANCE = 300
 
 
+class WebhookAgentFields(TypedDict, total=False):
+    """The fields a call webhook's ``data`` uses to name the agent (``call.completed``, ``call.analyzed``, transcript
+    events). ``agent_id`` / ``agent_name`` are the current names; servers before the rename send only ``finn_id`` /
+    ``finn_name``, and newer servers send both with the same values until the old names retire. Read
+    ``data.get("agent_id") or data.get("finn_id")``.
+    """
+
+    #: The agent (assistant) that handled the call.
+    agent_id: Optional[str]
+    #: The agent's name, where the event carries one.
+    agent_name: Optional[str]
+    #: Deprecated: old name of ``agent_id``, same value.
+    finn_id: Optional[str]
+    #: Deprecated: old name of ``agent_name``, same value.
+    finn_name: Optional[str]
+
+
 class _WebhookEventBase(TypedDict):
     #: e.g. ``call.completed``, ``contact.created``, ``case.completed``.
     event: str
     #: When this delivery was sent.
     created_at: str
+    #: The event's payload. Call events carry the WebhookAgentFields (``agent_id``, ``agent_name``, ...).
     data: Dict[str, Any]
 
 
@@ -67,6 +85,10 @@ class WebhookEvent(_WebhookEventBase, total=False):
 
 class FinnWebhookVerificationError(FinnSdkError):
     """The delivery's signature is missing, malformed, wrong or too old. Answer the request with a 400."""
+
+
+#: The neutral name of ``FinnWebhookVerificationError``: the same class, so ``except`` works with either name.
+WebhookVerificationError = FinnWebhookVerificationError
 
 
 def parse_signature_header(header: str) -> Tuple[Optional[int], List[str]]:

@@ -58,16 +58,16 @@ RESOURCES: List[Dict[str, Any]] = [
         pager("list_all", "listCalls", "offset", "CallSummary", "data"),
         m("retrieve", "retrieveCall"),
     ]},
-    {"cls": "Finns", "attr": "finns", "doc": "Finns (voice agents).", "methods": [
-        m("list", "listFinns"),
-        pager("list_all", "listFinns", "offset", "Finn", "data"),
-        m("create", "createFinn"),
-        m("retrieve", "retrieveFinn"),
-        m("update", "updateFinn"),
-        m("delete", "deleteFinn"),
+    {"cls": "Assistants", "attr": "assistants", "doc": "Assistants (voice agents): ``/assistants``.", "methods": [
+        m("list", "listAssistants"),
+        pager("list_all", "listAssistants", "offset", "Assistant", "data"),
+        m("create", "createAssistant"),
+        m("retrieve", "retrieveAssistant"),
+        m("update", "updateAssistant"),
+        m("delete", "deleteAssistant"),
         m("list_knowledge_base", "listKnowledgeBase"),
         m("add_knowledge_base_document", "addKnowledgeBaseDocument"),
-        m("post_call_analysis", "getFinnPostCallAnalysis"),
+        m("post_call_analysis", "getAssistantPostCallAnalysis"),
     ]},
     {"cls": "Voices", "attr": "voices", "doc": "Voices a Finn can speak with.", "methods": [
         m("list", "listVoices"),
@@ -179,14 +179,14 @@ RESOURCES: List[Dict[str, Any]] = [
 ]
 
 # Every other operation gets a generated method on the resource for its tag (its first tag in the spec). Names mirror
-# finn-sdk-ts (scripts/generate.mjs TAGS): the operationId without the area's noun, in snake_case (getFinnFlow ->
-# finns.get_flow, searchCrmRecords -> crm.search_records). A tag with no entry here fails the run, so a new API area
+# finn-sdk-ts (scripts/generate.mjs TAGS): the operationId without the area's noun, in snake_case (getAssistantFlow ->
+# assistants.get_flow, searchCrmRecords -> crm.search_records). A tag with no entry here fails the run, so a new API area
 # gets a deliberate name before it ships. "cls" names an existing RESOURCES class or a new one.
 SALES_NOTE = ("Experimental: the Sales API is switched off for every organization, so these calls answer an error "
               "until it is switched on for yours. Names and shapes may change without a major version.")
 TAGS: Dict[str, Dict[str, Any]] = {
     "Calls": {"cls": "Calls", "strip": ["Call"]},
-    "Finns": {"cls": "Finns", "strip": ["Finn"]},
+    "Assistants": {"cls": "Assistants", "strip": ["Assistant"]},
     "Voices": {"cls": "Voices", "strip": ["Voice"]},
     "Phone numbers": {"cls": "PhoneNumbers", "strip": ["PhoneNumber"]},
     "Audiences": {"cls": "Audiences", "strip": ["Audience"]},
@@ -212,7 +212,7 @@ TAGS: Dict[str, Dict[str, Any]] = {
 
 
 def strip_noun(op_id: str, nouns: List[str]) -> str:
-    """`getFinnFlow` minus `Finn` -> `getFlow`; `askCrm` minus `Crm` -> `ask`. Only whole camel-case words go."""
+    """`getAssistantFlow` minus `Assistant` -> `getFlow`; `askCrm` minus `Crm` -> `ask`. Only whole camel-case words go."""
     for noun in nouns:
         inner = re.compile(f"(?<=[a-z0-9]){noun}(?=[A-Z0-9]|$)")
         if inner.search(op_id):
@@ -298,7 +298,7 @@ def build_resources(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 METHODS = ("get", "post", "put", "patch", "delete")
-OPTION_HEADERS = {"idempotency-key", "finn-org", "finn-version"}
+OPTION_HEADERS = {"idempotency-key", "finn-org", "finn-version", "x-org-id", "api-version"}
 
 
 # ---------------------------------------------------------------- naming
@@ -572,7 +572,8 @@ class Op:
             deps: set = set()
             self.query.append((p["name"], gen.expr(p.get("schema", {}), base + pascal(p["name"]), deps),
                                bool(p.get("required"))))
-        # Idempotency-Key, Finn-Org and Finn-Version are set by the idempotency_key, org and version options.
+        # Idempotency-Key, X-Org-Id and Api-Version (formerly Finn-Org / Finn-Version) are set by the idempotency_key,
+        # org and version options.
         self.headers = [p for p in params if p["in"] == "header" and p["name"].lower() not in OPTION_HEADERS]
         rb = op.get("requestBody")
         if rb and "$ref" in rb:

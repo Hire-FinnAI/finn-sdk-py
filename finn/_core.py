@@ -10,6 +10,7 @@ import re
 import time
 import uuid
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Tuple, Union
 from urllib.parse import quote, urlencode
 
@@ -20,8 +21,26 @@ from ._errors import FinnConnectionError, FinnError, FinnSdkError, FinnTimeoutEr
 from ._types import FinnResponse
 from ._version import __version__
 
-#: The API version this SDK was built against, sent as Finn-Version unless ``version`` says otherwise.
+#: The API version this SDK was built against, sent as Api-Version unless ``version`` says otherwise.
 DEFAULT_FINN_VERSION = "2026-11-01"
+#: The neutral name of ``DEFAULT_FINN_VERSION``.
+DEFAULT_API_VERSION = DEFAULT_FINN_VERSION
+
+#: Request headers the API renamed: old name (lower case) -> the name the SDK sends. The API still accepts the old
+#: names but answers 400 when a request carries both names with different values, so the SDK only ever sends the new
+#: one: an old name passed in ``default_headers``, ``headers`` or ``extra_headers`` is sent under its new name.
+RENAMED_REQUEST_HEADERS: Mapping[str, str] = MappingProxyType({
+    "finn-version": "Api-Version",
+    "finn-org": "X-Org-Id",
+})
+
+
+def _set_header(h: Dict[str, str], name: str, value: str) -> None:
+    """Sets a header case-insensitively, sending a renamed one (Finn-Version, Finn-Org) under its new name."""
+    target = RENAMED_REQUEST_HEADERS.get(name.lower(), name)
+    for k in [k for k in h if k.lower() == target.lower()]:
+        del h[k]
+    h[target] = value
 
 DEFAULT_BASE_URL = "https://api.hirefinn.ai/v1"
 DEFAULT_MAX_RETRIES = 2
@@ -180,9 +199,9 @@ class BaseCore:
         self._api_key = key
         #: Base URL, without a trailing slash.
         self.base_url = (base_url or DEFAULT_BASE_URL).rstrip("/")
-        #: Org to act in (Finn-Org header), for tokens that can use more than one org.
+        #: Org to act in (X-Org-Id header, formerly Finn-Org), for tokens that can use more than one org.
         self.org = org
-        #: Pinned API version (Finn-Version header), a date such as ``2026-11-01``; ``None`` sends no header.
+        #: Pinned API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``; ``None`` sends no header.
         self.version = version
         self.max_retries = max_retries
         self.timeout = timeout
@@ -240,16 +259,17 @@ class BaseCore:
             key = _new_key()
 
         h: Dict[str, str] = {"Accept": "application/json", "User-Agent": f"finn-python/{__version__}"}
-        h.update(self._default_headers)
+        for name, value in self._default_headers.items():
+            _set_header(h, name, value)
         if org or self.org:
-            h["Finn-Org"] = org or self.org  # type: ignore[assignment]
+            _set_header(h, "X-Org-Id", org or self.org)  # type: ignore[arg-type]
         if version or self.version:
-            h["Finn-Version"] = version or self.version  # type: ignore[assignment]
+            _set_header(h, "Api-Version", version or self.version)  # type: ignore[arg-type]
         if key:
             h["Idempotency-Key"] = key
         for k, v in (headers or {}).items():
             if v is not None:
-                h[k] = v
+                _set_header(h, k, v)
 
         content: Optional[bytes] = None
         data: Any = None
@@ -260,7 +280,7 @@ class BaseCore:
             content = json.dumps(body, default=_json_default).encode("utf-8")
 
         for k, v in (extra_headers or {}).items():
-            h[k] = v
+            _set_header(h, k, v)
         # Authorization always wins over extra_headers.
         for k in [k for k in h if k.lower() == "authorization"]:
             del h[k]
