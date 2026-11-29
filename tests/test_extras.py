@@ -37,7 +37,7 @@ def test_status_picks_the_exception_class(status, cls):
 
 def test_multipart_upload_sends_files_and_form_fields_without_json():
     finn, calls, _ = client([json_(201, {"success": True, "data": {}})])
-    finn.finns.add_knowledge_base_document("f1", {"name": "Policy"}, files={"file": ("p.txt", b"hello", "text/plain")})
+    finn.assistants.add_knowledge_base_document("f1", {"name": "Policy"}, files={"file": ("p.txt", b"hello", "text/plain")})
     req = calls[0]
     assert req.headers["content-type"].startswith("multipart/form-data; boundary=")
     assert b'name="name"' in req.content and b"Policy" in req.content and b"hello" in req.content

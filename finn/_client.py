@@ -1,6 +1,7 @@
 """The Finn API clients."""
 from __future__ import annotations
 
+import warnings
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
 import httpx
@@ -19,8 +20,10 @@ from ._generated.request import AsyncTypedRequest, TypedRequest
 from ._generated.resources import (
     Agents,
     Approvals,
+    Assistants,
     AsyncAgents,
     AsyncApprovals,
+    AsyncAssistants,
     AsyncAudiences,
     AsyncCalls,
     AsyncCases,
@@ -30,7 +33,6 @@ from ._generated.resources import (
     AsyncDeployments,
     AsyncDialer,
     AsyncDoNotCall,
-    AsyncFinns,
     AsyncOrganization,
     AsyncPhoneNumbers,
     AsyncSales,
@@ -46,7 +48,6 @@ from ._generated.resources import (
     Deployments,
     Dialer,
     DoNotCall,
-    Finns,
     Organization,
     PhoneNumbers,
     Sales,
@@ -55,20 +56,36 @@ from ._generated.resources import (
     Webhooks,
 )
 
+_FINNS_DEPRECATION = (
+    "client.finns is deprecated: use client.assistants (the very same object). "
+    "It will be removed in a future major version."
+)
+_warned_finns = False
+
+
+def _warn_finns() -> None:
+    """Warns once per process that ``client.finns`` is the old name of ``client.assistants``."""
+    global _warned_finns
+    if not _warned_finns:
+        _warned_finns = True
+        warnings.warn(_FINNS_DEPRECATION, DeprecationWarning, stacklevel=3)
+
 
 class Finn(TypedRequest, SyncCore):
-    """The Finn API client (sync).
+    """The API client (sync). ``Client`` is the neutral name of the same class.
 
-        from finn import Finn
-        finn = Finn()  # reads FINN_API_KEY
-        calls = finn.calls.list(limit=10)
+        from finn import Client
+        client = Client()  # reads FINN_API_KEY
+        calls = client.calls.list(limit=10)
 
     Args:
-        api_key: ``finn_live_...`` org key, ``finn_test_...`` test key, or an OAuth ``finn_oat_...`` token.
-            Defaults to env FINN_API_KEY.
+        api_key: ``wsk_live_...`` org key, ``wsk_test_...`` test key, or an OAuth ``wsk_oat_...`` token (older keys:
+            ``finn_live_...``, ``finn_test_...``, ``finn_oat_...``; both work). Sent as given. Defaults to env FINN_API_KEY.
         base_url: Defaults to ``https://api.hirefinn.ai/v1``.
-        org: Org to act in (Finn-Org header). Needed only for tokens that can use more than one org.
-        version: Pins the API version (Finn-Version header), a date such as ``2026-11-01``. Defaults to
+        org: Org to act in (X-Org-Id header, formerly Finn-Org). Needed only for tokens that can use more than one
+            org.
+        version: Pins the API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``.
+            Defaults to
             ``DEFAULT_FINN_VERSION``, the version this SDK was built against; ``None`` sends no header.
         max_retries: Retries after the first attempt, on network errors, 408, 429, 502, 503 and 504. POST/PATCH are
             retried only with an Idempotency-Key on IDEMPOTENT_WRITE_ROUTES. Default 2.
@@ -106,7 +123,8 @@ class Finn(TypedRequest, SyncCore):
             default_headers=default_headers, http_client=http_client, sleep=sleep,
         )
         self.calls = Calls(self)
-        self.finns = Finns(self)
+        #: Assistants (voice agents): /assistants.
+        self.assistants = Assistants(self)
         self.voices = Voices(self)
         self.phone_numbers = PhoneNumbers(self)
         self.audiences = Audiences(self)
@@ -131,6 +149,12 @@ class Finn(TypedRequest, SyncCore):
         #: for yours.
         self.sales = Sales(self)
 
+    @property
+    def finns(self) -> Assistants:
+        """Deprecated: use ``assistants``, the very same object. Warns once (DeprecationWarning)."""
+        _warn_finns()
+        return self.assistants
+
     def __enter__(self) -> "Finn":
         return self
 
@@ -140,11 +164,12 @@ class Finn(TypedRequest, SyncCore):
 
 
 class AsyncFinn(AsyncTypedRequest, AsyncCore):
-    """The Finn API client (async). Same options as Finn; ``http_client`` is an httpx.AsyncClient.
+    """The API client (async). Same options as Finn; ``http_client`` is an httpx.AsyncClient. ``AsyncClient`` is the
+    neutral name of the same class.
 
-        from finn import AsyncFinn
-        async with AsyncFinn() as finn:
-            calls = await finn.calls.list(limit=10)
+        from finn import AsyncClient
+        async with AsyncClient() as client:
+            calls = await client.calls.list(limit=10)
     """
 
     def __init__(
@@ -169,7 +194,8 @@ class AsyncFinn(AsyncTypedRequest, AsyncCore):
             default_headers=default_headers, http_client=http_client, sleep=sleep,
         )
         self.calls = AsyncCalls(self)
-        self.finns = AsyncFinns(self)
+        #: Assistants (voice agents): /assistants.
+        self.assistants = AsyncAssistants(self)
         self.voices = AsyncVoices(self)
         self.phone_numbers = AsyncPhoneNumbers(self)
         self.audiences = AsyncAudiences(self)
@@ -192,9 +218,21 @@ class AsyncFinn(AsyncTypedRequest, AsyncCore):
         #: for yours.
         self.sales = AsyncSales(self)
 
+    @property
+    def finns(self) -> AsyncAssistants:
+        """Deprecated: use ``assistants``, the very same object. Warns once (DeprecationWarning)."""
+        _warn_finns()
+        return self.assistants
+
     async def __aenter__(self) -> "AsyncFinn":
         return self
 
     async def wait_for_approval(self, id: str, **kwargs: Any) -> ApprovalResult:
         """Polls an approval until it is decided (see ``approvals.wait``)."""
         return await self.approvals.wait(id, **kwargs)
+
+
+#: The neutral name of the sync client: the same class as ``Finn``, so ``isinstance`` works with either name.
+Client = Finn
+#: The neutral name of the async client: the same class as ``AsyncFinn``.
+AsyncClient = AsyncFinn
