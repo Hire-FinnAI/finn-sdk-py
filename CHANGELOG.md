@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Docs only: the `api_key` help and README show the new key prefixes (`wsk_live_...`, `wsk_test_...`, `wsk_oat_...`) and
+  name the older `finn_...` ones, which keep working. The client sends any key as given; it never checks the prefix.
+
 ## 0.5.1 (unreleased)
 
 ### Added
