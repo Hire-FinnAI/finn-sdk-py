@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.2
 
-Needs the backend release that serves `/v1/assistants` and accepts `Api-Version` / `X-Org-Id` (wave 3 P2). Do not
-publish before that release is live in production.
+Neutral `wsk_` key prefixes and `/v1/assistants` aliases accepted: the SDK shows `wsk_live_` / `wsk_test_` / `wsk_oat_` keys
+(the older `finn_` ones keep working), calls `/v1/assistants`, and sends `Api-Version` / `X-Org-Id`. Needs the 11-29 backend
+release (live).
 
 ### Added
 
@@ -33,7 +34,7 @@ publish before that release is live in production.
 
 - `client.finns`: the same object as `client.assistants`; the first access per process emits a `DeprecationWarning`.
 
-## 0.5.1 (unreleased)
+## 0.5.1
 
 ### Added
 
