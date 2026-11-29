@@ -81,7 +81,7 @@ class Finn(TypedRequest, SyncCore):
     Args:
         api_key: ``wsk_live_...`` org key, ``wsk_test_...`` test key, or an OAuth ``wsk_oat_...`` token (older keys:
             ``finn_live_...``, ``finn_test_...``, ``finn_oat_...``; both work). Sent as given. Defaults to env FINN_API_KEY.
-        base_url: Defaults to ``https://api.hirefinn.ai/v1``.
+        base_url: Defaults to env FINN_API_BASE_URL, then ``https://api.hirefinn.ai/v1``.
         org: Org to act in (X-Org-Id header, formerly Finn-Org). Needed only for tokens that can use more than one
             org.
         version: Pins the API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``.

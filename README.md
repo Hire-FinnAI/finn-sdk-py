@@ -78,7 +78,7 @@ Use the client as a context manager (`with Finn() as finn:`) or call `finn.close
 | Option | Default | |
 | --- | --- | --- |
 | `api_key` | env `FINN_API_KEY` | `wsk_live_...` org key, `wsk_test_...` test key, or OAuth `wsk_oat_...` token (older `finn_live_...`, `finn_test_...`, `finn_oat_...` keys keep working) |
-| `base_url` | `https://api.hirefinn.ai/v1` | |
+| `base_url` | env `FINN_API_BASE_URL`, else `https://api.hirefinn.ai/v1` | |
 | `org` | none | `X-Org-Id` header (formerly `Finn-Org`), for tokens that can use more than one org |
 | `version` | `"2026-11-01"` | `Api-Version` header (formerly `Finn-Version`; `DEFAULT_FINN_VERSION`, the version this SDK was built against); `None` sends none |
 | `max_retries` | `2` | Retries after the first attempt |

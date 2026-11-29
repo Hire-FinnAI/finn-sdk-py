@@ -198,7 +198,7 @@ class BaseCore:
             raise FinnSdkError("Missing API key: pass api_key= to Finn() or set FINN_API_KEY.")
         self._api_key = key
         #: Base URL, without a trailing slash.
-        self.base_url = (base_url or DEFAULT_BASE_URL).rstrip("/")
+        self.base_url = (base_url or os.environ.get("FINN_API_BASE_URL", "").strip() or DEFAULT_BASE_URL).rstrip("/")
         #: Org to act in (X-Org-Id header, formerly Finn-Org), for tokens that can use more than one org.
         self.org = org
         #: Pinned API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``; ``None`` sends no header.
