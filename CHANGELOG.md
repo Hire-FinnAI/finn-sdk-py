@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+The default API base URL can be set with the `FINN_API_BASE_URL` environment variable (falls back to `https://api.hirefinn.ai/v1`), so the SDK can point at the All Gas No Brakes API host without code changes.
+
 ## 0.5.2
 
 Neutral `wsk_` key prefixes and `/v1/assistants` aliases accepted: the SDK shows `wsk_live_` / `wsk_test_` / `wsk_oat_` keys
