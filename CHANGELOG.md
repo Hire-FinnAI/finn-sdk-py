@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+The SDK moves to the All Gas No Brakes name. Nothing you use today breaks.
+
+- Published as `allgasnobrakes` on PyPI (was `hirefinn`). Install the new distribution; the code is the same.
+- New import name `agnb` with `Agnb` and `AsyncAgnb`: `from agnb import Agnb`. They are the same classes as
+  `finn.Finn` / `finn.Client` and `finn.AsyncFinn`; `import finn` keeps working.
+- Reads `AGNB_API_KEY` and `AGNB_API_BASE_URL` from the environment first, then the older `FINN_API_KEY` and
+  `FINN_API_BASE_URL`.
+- Default base URL is now `https://api.allgasnobrakes.ai/v1` (the same API as `https://api.hirefinn.ai/v1`).
+
 ## 0.5.3
 
 The default API base URL can be set with the `FINN_API_BASE_URL` environment variable (falls back to `https://api.hirefinn.ai/v1`), so the SDK can point at the All Gas No Brakes API host without code changes.

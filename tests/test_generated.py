@@ -97,7 +97,7 @@ def test_crm_record_writes_send_the_body_and_honour_idempotency_keys():
 
 
 def test_held_crm_writes_answer_a_pending_approval():
-    held = {"status": "pending_approval", "approval_id": "h1", "approve_url": "https://app.hirefinn.ai/a/h1"}
+    held = {"status": "pending_approval", "approval_id": "h1", "approve_url": "https://app.allgasnobrakes.ai/a/h1"}
     finn, calls, _ = client([json_(202, held)])
     out = finn.crm.move_record_stage("r1", {"stage": "won"})
     assert isinstance(out, PendingApproval)

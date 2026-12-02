@@ -1,13 +1,13 @@
-"""Python SDK for the Finn API (https://api.hirefinn.ai/v1).
+"""Python SDK for the All Gas No Brakes API (https://api.allgasnobrakes.ai/v1).
 
-    from finn import Client  # the same class as finn.Finn
-    client = Client()  # reads FINN_API_KEY
+    from agnb import Agnb  # the same class as finn.Finn and finn.Client
+    client = Agnb()  # reads AGNB_API_KEY
     for call in client.calls.list_all(status="completed"):
         print(call["call_uuid"])
 """
 from . import types
 from ._approval import PendingApproval, is_pending_approval
-from ._client import AsyncClient, AsyncFinn, Client, Finn
+from ._client import Agnb, AsyncAgnb, AsyncClient, AsyncFinn, Client, Finn
 from ._core import (
     AUTO_IDEMPOTENCY_ROUTES,
     DEFAULT_BASE_URL,
@@ -85,6 +85,8 @@ __all__ = [
     "ApiTimeoutError",
     "ApprovalHold",
     "ApprovalTimeoutError",
+    "Agnb",
+    "AsyncAgnb",
     "AsyncClient",
     "AsyncFinn",
     "AsyncPaginator",

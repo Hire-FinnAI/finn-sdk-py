@@ -179,7 +179,7 @@ def verify_webhook(
 
     Example (Flask)::
 
-        event = verify_webhook(request.get_data(), headers=request.headers, secret=os.environ["FINN_WEBHOOK_SECRET"])
+        event = verify_webhook(request.get_data(), headers=request.headers, secret=os.environ["AGNB_WEBHOOK_SECRET"])
     """
     if not isinstance(payload, (str, bytes, bytearray)):
         raise FinnWebhookVerificationError(

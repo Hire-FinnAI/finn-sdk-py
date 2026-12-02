@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spec drift check: compares the operations this SDK covers with the API's OpenAPI spec. Standard library only.
 
-    python scripts/check_drift.py                          # against https://api.hirefinn.ai/v1/openapi.json
+    python scripts/check_drift.py                          # against https://api.allgasnobrakes.ai/v1/openapi.json
     python scripts/check_drift.py --spec spec/openapi.json # or a file / another URL
 
 The SDK's operations are the resource methods scripts/generate.py builds (RESOURCES plus the generated ones),
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SPEC = "https://api.hirefinn.ai/v1/openapi.json"
+DEFAULT_SPEC = "https://api.allgasnobrakes.ai/v1/openapi.json"
 METHODS = ("get", "post", "put", "patch", "delete")
 
 sys.path.insert(0, str(ROOT / "scripts"))

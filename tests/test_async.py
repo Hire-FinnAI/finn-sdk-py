@@ -30,7 +30,7 @@ def test_async_headers_query_and_body():
     assert "finn-org" not in calls[0].headers
     assert "finn-version" not in calls[0].headers
     assert calls[0].headers["idempotency-key"]
-    assert str(calls[1].url) == "https://api.hirefinn.ai/v1/calls?status=completed&limit=5"
+    assert str(calls[1].url) == "https://api.allgasnobrakes.ai/v1/calls?status=completed&limit=5"
 
 
 def test_async_retries_honour_retry_after_and_keep_the_key():
@@ -53,7 +53,7 @@ def test_async_errors_and_connection_errors():
         with pytest.raises(NotFoundError) as ei:
             await a.assistants.retrieve("x")
         assert ei.value.has_code("assistant_not_found")
-        assert str(a_calls[0].url) == "https://api.hirefinn.ai/v1/assistants/x"
+        assert str(a_calls[0].url) == "https://api.allgasnobrakes.ai/v1/assistants/x"
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
             assert a.finns is a.assistants

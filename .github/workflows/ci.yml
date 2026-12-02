@@ -35,5 +35,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # Fails when https://api.hirefinn.ai/v1/openapi.json gains or drops an endpoint the SDK does not account for.
+      # Fails when https://api.allgasnobrakes.ai/v1/openapi.json gains or drops an endpoint the SDK does not account for.
       - run: python scripts/check_drift.py

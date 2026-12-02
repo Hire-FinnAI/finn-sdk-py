@@ -1,10 +1,10 @@
-# Finn Python SDK
+# All Gas No Brakes Python SDK
 
-Python client for the [Finn API](https://api.hirefinn.ai/docs) (`https://api.hirefinn.ai/v1`): calls, Finns,
+Python client for the [All Gas No Brakes API](https://www.allgasnobrakes.ai/docs) (`https://api.allgasnobrakes.ai/v1`): calls, Finns,
 voices, phone numbers, audiences, campaigns, wallet, do-not-call, CRM records, Operator cases, approvals, agents and
 chat.
 
-- Sync (`Finn`) and async (`AsyncFinn`) clients on [httpx](https://www.python-httpx.org/), the only dependency.
+- Sync (`Agnb`) and async (`AsyncAgnb`) clients on [httpx](https://www.python-httpx.org/), the only dependency.
 - Typed: every request body, query parameter and response in the spec is a `TypedDict` (`finn.types`), generated
   from the API's OpenAPI spec.
 - Retries with backoff on network errors, 408, 429, 502, 503 and 504, honouring `Retry-After`; writes only when it is safe.
@@ -18,17 +18,17 @@ Python 3.9 or newer.
 ## Install
 
 ```sh
-pip install hirefinn
+pip install allgasnobrakes
 ```
 
-The distribution is called `hirefinn` (the name `finn` on PyPI belongs to another project); you import `finn`.
+The distribution is called `allgasnobrakes`; you import `agnb`. The older import name `finn` still works and gives the same classes (`finn.Finn` is `agnb.Agnb`).
 
 ## Quickstart
 
 ```python
-from finn import Finn, is_pending_approval
+from agnb import Agnb, is_pending_approval
 
-finn = Finn()  # reads FINN_API_KEY; or Finn(api_key="wsk_live_...") (older keys start with finn_live_... and keep working)
+finn = Agnb()  # reads AGNB_API_KEY; or Agnb(api_key="wsk_live_...") (older keys start with finn_live_... and keep working)
 # Note: test keys (wsk_test_... or finn_test_...) can read and build, but outward actions such as calls.create answer 403 `test_mode`.
 
 # Place a call
@@ -60,10 +60,10 @@ Async:
 
 ```python
 import asyncio
-from finn import AsyncFinn
+from agnb import AsyncAgnb
 
 async def main() -> None:
-    async with AsyncFinn() as finn:
+    async with AsyncAgnb() as finn:
         agents = await finn.agents.list(limit=20)
         async for conv in finn.chat.conversations.list_all():
             print(conv["id"])
@@ -71,14 +71,14 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Use the client as a context manager (`with Finn() as finn:`) or call `finn.close()` to release connections.
+Use the client as a context manager (`with Agnb() as finn:`) or call `finn.close()` to release connections.
 
 ## Client options
 
 | Option | Default | |
 | --- | --- | --- |
-| `api_key` | env `FINN_API_KEY` | `wsk_live_...` org key, `wsk_test_...` test key, or OAuth `wsk_oat_...` token (older `finn_live_...`, `finn_test_...`, `finn_oat_...` keys keep working) |
-| `base_url` | env `FINN_API_BASE_URL`, else `https://api.hirefinn.ai/v1` | |
+| `api_key` | env `AGNB_API_KEY` (or the older `FINN_API_KEY`) | `wsk_live_...` org key, `wsk_test_...` test key, or OAuth `wsk_oat_...` token (older `finn_live_...`, `finn_test_...`, `finn_oat_...` keys keep working) |
+| `base_url` | env `AGNB_API_BASE_URL` (or the older `FINN_API_BASE_URL`), else `https://api.allgasnobrakes.ai/v1` | |
 | `org` | none | `X-Org-Id` header (formerly `Finn-Org`), for tokens that can use more than one org |
 | `version` | `"2026-11-01"` | `Api-Version` header (formerly `Finn-Version`; `DEFAULT_FINN_VERSION`, the version this SDK was built against); `None` sends none |
 | `max_retries` | `2` | Retries after the first attempt |
@@ -184,7 +184,7 @@ ignores it there, so the SDK does not retry that write. Check with `assistants.l
 
 ## Webhooks
 
-Finn signs each delivery with `X-Webhook-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`
+We sign each delivery with `X-Webhook-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`
 (also sent as `X-Finn-Signature` until that name is retired; `verify_webhook` reads either, new name first). The event
 name is in `X-Webhook-Event` (older `X-Finn-Event`); `read_webhook_header(request.headers, "event")` reads it the same way.
 `verify_webhook` checks it in constant time, refuses timestamps more than 300 s from now, and returns the parsed
@@ -193,15 +193,15 @@ event. Pass the **raw** body, not re-serialised JSON.
 ```python
 import os
 from flask import Flask, request
-from finn import FinnWebhookVerificationError, verify_webhook
+from agnb import WebhookVerificationError, verify_webhook
 
 app = Flask(__name__)
 
 @app.post("/finn-webhook")
 def finn_webhook():
     try:
-        event = verify_webhook(request.get_data(), headers=request.headers, secret=os.environ["FINN_WEBHOOK_SECRET"])
-    except FinnWebhookVerificationError:
+        event = verify_webhook(request.get_data(), headers=request.headers, secret=os.environ["AGNB_WEBHOOK_SECRET"])
+    except WebhookVerificationError:
         return "", 400
     print(event["event"], event["data"])
     return "", 200
@@ -209,24 +209,24 @@ def finn_webhook():
 
 Options: `tolerance=` (seconds, default 300), and `secret=` can be a list while you rotate secrets.
 
-When you rotate an endpoint's secret (`webhooks.rotate_endpoint_secret`), Finn signs with both the new and the old
+When you rotate an endpoint's secret (`webhooks.rotate_endpoint_secret`), we sign with both the new and the old
 secret for 24 hours: `t=<unix>,v1=<new>,v1=<old>`. `verify_webhook` accepts a delivery when **any** `v1` signature
 matches **any** secret you pass, so `secret=[new_secret, old_secret]` keeps working through the switch.
 
 ## Errors
 
-Every API error raises `finn.FinnError` (or a subclass by status: `BadRequestError`, `AuthenticationError`,
+Every API error raises `agnb.ApiError`, the same class as `FinnError` (or a subclass by status: `BadRequestError`, `AuthenticationError`,
 `PaymentRequiredError`, `PermissionDeniedError`, `NotFoundError`, `ConflictError`, `PayloadTooLargeError`,
 `RateLimitError`, `InternalServerError`). Branch on `code`, never on the message.
 
 ```python
-from finn import FinnError, NotFoundError
+from agnb import ApiError, NotFoundError
 
 try:
     finn.assistants.retrieve(finn_id)
 except NotFoundError:
     ...
-except FinnError as e:
+except ApiError as e:
     print(e.status, e.code, e.message, e.request_id)
     print(e.fields)          # per-field problems on invalid_request
     print(e.required_scope)  # on insufficient_scope
@@ -243,8 +243,8 @@ Some error codes were renamed with the `/assistants` path (`finn_not_found` is n
 
 ### Neutral names
 
-The same classes are also exported under neutral names, so `except` and `isinstance` work with either: `Client`
-(`Finn`), `AsyncClient` (`AsyncFinn`), `SdkError`, `ApiError`, `ApiConnectionError`, `ApiTimeoutError`,
+The same classes are also exported under neutral names, so `except` and `isinstance` work with any of them: `Agnb` and `Client`
+(`Finn`), `AsyncAgnb` and `AsyncClient` (`AsyncFinn`), `SdkError`, `ApiError`, `ApiConnectionError`, `ApiTimeoutError`,
 `ApprovalTimeoutError`, `WebhookVerificationError`, `FieldError`.
 
 ## Approvals
@@ -280,7 +280,7 @@ keeps the original method names; every other operation gets a generated method o
 `TAGS` table), and the README coverage table above is rewritten. It fails if an operation's tag has no `TAGS` entry,
 if a generated name is already taken, or if `RESOURCES` names an operation the spec lacks.
 
-`python scripts/check_drift.py` compares the SDK with the live spec (`https://api.hirefinn.ai/v1/openapi.json`)
+`python scripts/check_drift.py` compares the SDK with the live spec (`https://api.allgasnobrakes.ai/v1/openapi.json`)
 and fails when the spec has any operation the SDK has no method for, or the SDK calls one the spec dropped. There is
 no allow-list of uncovered operations. CI runs it on every PR and daily.
 

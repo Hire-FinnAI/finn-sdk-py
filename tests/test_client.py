@@ -78,6 +78,29 @@ class TestConstructionAndHeaders:
             finn.wallet.retrieve()
             assert calls[0].headers["authorization"] == f"Bearer {key}"
 
+    def test_reads_agnb_api_key_before_finn_api_key(self, monkeypatch):
+        monkeypatch.setenv("AGNB_API_KEY", "wsk_live_from_agnb_env")
+        monkeypatch.setenv("FINN_API_KEY", "finn_live_from_env")
+        finn, calls, _ = client([json_(200, {"success": True, "data": {}})], api_key=None)
+        finn.wallet.retrieve()
+        assert calls[0].headers["authorization"] == "Bearer wsk_live_from_agnb_env"
+
+    def test_agnb_base_url_env_wins_over_finn(self, monkeypatch):
+        monkeypatch.setenv("AGNB_API_BASE_URL", "https://agnb.env.test/v1")
+        monkeypatch.setenv("FINN_API_BASE_URL", "https://finn.env.test/v1")
+        finn, _, _ = client([])
+        assert finn.base_url == "https://agnb.env.test/v1"
+
+    def test_agnb_module_and_alias_are_the_same_client(self):
+        import agnb
+        import agnb.types
+        import finn as finn_pkg
+
+        assert agnb.Agnb is finn_pkg.Finn is finn_pkg.Client
+        assert agnb.AsyncAgnb is finn_pkg.AsyncFinn
+        assert agnb.__version__ == finn_pkg.__version__
+        assert agnb.types.FinnResponse is finn_pkg.types.FinnResponse
+
     def test_reads_finn_api_key_from_the_environment(self, monkeypatch):
         monkeypatch.setenv("FINN_API_KEY", "finn_live_from_env")
         finn, calls, _ = client([json_(200, {"success": True, "data": {}})], api_key=None)
@@ -88,7 +111,7 @@ class TestConstructionAndHeaders:
         finn, calls, _ = client([json_(200, {"success": True, "data": {"call_uuid": CALL_ID}})])
         finn.calls.retrieve(CALL_ID)
         req = calls[0]
-        assert str(req.url) == f"https://api.hirefinn.ai/v1/calls/{CALL_ID}"
+        assert str(req.url) == f"https://api.allgasnobrakes.ai/v1/calls/{CALL_ID}"
         assert req.method == "GET"
         assert req.headers["authorization"] == "Bearer finn_live_test_key"
         assert req.headers["accept"] == "application/json"
@@ -161,7 +184,7 @@ class TestConstructionAndHeaders:
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             finn.assistants.list()  # warned once already: no second warning
-        assert str(calls[0].url) == "https://api.hirefinn.ai/v1/assistants"
+        assert str(calls[0].url) == "https://api.allgasnobrakes.ai/v1/assistants"
 
     def test_never_lets_a_per_request_header_replace_authorization(self):
         finn, calls, _ = client([json_(200, {})])
@@ -173,8 +196,8 @@ class TestConstructionAndHeaders:
         finn, calls, _ = client([json_(200, {})])
         finn.calls.list(status="completed,voicemail", limit=10, finn_id=None)
         finn.do_not_call.remove("+1 415/555")
-        assert str(calls[0].url) == "https://api.hirefinn.ai/v1/calls?status=completed%2Cvoicemail&limit=10"
-        assert str(calls[1].url) == "https://api.hirefinn.ai/v1/do_not_call/%2B1%20415%2F555"
+        assert str(calls[0].url) == "https://api.allgasnobrakes.ai/v1/calls?status=completed%2Cvoicemail&limit=10"
+        assert str(calls[1].url) == "https://api.allgasnobrakes.ai/v1/do_not_call/%2B1%20415%2F555"
         assert calls[1].method == "DELETE"
 
     def test_sends_json_bodies(self):
@@ -186,7 +209,7 @@ class TestConstructionAndHeaders:
     def test_typed_generic_request_works_for_any_path(self):
         finn, calls, _ = client([json_(200, {"success": True, "data": {"call_uuid": CALL_ID}})])
         res = finn.request("get", "/calls/{call_uuid}", path_params={"call_uuid": CALL_ID})
-        assert str(calls[0].url) == f"https://api.hirefinn.ai/v1/calls/{CALL_ID}"
+        assert str(calls[0].url) == f"https://api.allgasnobrakes.ai/v1/calls/{CALL_ID}"
         assert res["data"]["call_uuid"] == CALL_ID
 
     def test_request_with_response_exposes_status_request_id_and_idempotent_replayed(self):
@@ -228,7 +251,7 @@ class TestIdempotency:
         finn.cases.start("agent_1")
         assert len(calls) == 3
         assert all(c.headers.get("idempotency-key") for c in calls)
-        assert str(calls[2].url) == "https://api.hirefinn.ai/v1/agents/agent_1/cases"
+        assert str(calls[2].url) == "https://api.allgasnobrakes.ai/v1/agents/agent_1/cases"
 
     def test_does_not_add_keys_to_other_writes_or_when_auto_idempotency_is_off(self):
         finn, calls, _ = client([json_(200, {})], auto_idempotency=False)
@@ -384,7 +407,7 @@ class TestRetries:
             finn.assistants.retrieve(FINN_ID)
         assert (ei.value.status, ei.value.code) == (404, "assistant_not_found")
         assert len(calls) == 1
-        assert str(calls[0].url) == f"https://api.hirefinn.ai/v1/assistants/{FINN_ID}"
+        assert str(calls[0].url) == f"https://api.allgasnobrakes.ai/v1/assistants/{FINN_ID}"
 
     def test_matches_a_renamed_error_code_by_its_old_or_its_neutral_name(self):
         neutral_body = {"error": {"code": "assistant_not_found", "message": "x", "fields": [], "request_id": None, "doc_url": "u"}}
@@ -467,7 +490,7 @@ class TestErrors:
             "message": "The request is not valid.",
             "fields": [{"field": "limit", "code": "out_of_range", "message": "must be an integer from 1 to 200"}],
             "request_id": "req_body",
-            "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request",
+            "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request",
         }}, {"x-request-id": "req_header"})])
         with pytest.raises(FinnError) as ei:
             finn.agents.list(limit=999)
@@ -475,7 +498,7 @@ class TestErrors:
         assert isinstance(e, BadRequestError)
         assert (e.status, e.code, e.message, e.request_id) == (400, "invalid_request", "The request is not valid.", "req_body")
         assert str(e) == "The request is not valid."
-        assert e.doc_url == "https://api.hirefinn.ai/docs/errors#invalid_request"
+        assert e.doc_url == "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
         assert e.fields == [{"field": "limit", "code": "out_of_range", "message": "must be an integer from 1 to 200"}]
 
     def test_reads_the_legacy_error_message_body_and_its_extras(self):
@@ -622,7 +645,7 @@ class TestPagination:
 PENDING = {
     "status": "pending_approval",
     "approval_id": "hold_1",
-    "approve_url": "https://app.hirefinn.ai/approvals/holds/hold_1",
+    "approve_url": "https://app.allgasnobrakes.ai/approvals/holds/hold_1",
     "expires_at": "2026-11-07T00:00:00.000Z",
     "action": "call.create",
     "summary": {"title": "Place a call"},
@@ -654,7 +677,7 @@ class TestPendingApproval:
         assert out["status"] == "succeeded"
         assert seen == ["pending", "running", "succeeded"]
         assert waits == [1, 1]
-        assert all(str(c.url) == "https://api.hirefinn.ai/v1/approvals/hold_1" for c in calls)
+        assert all(str(c.url) == "https://api.allgasnobrakes.ai/v1/approvals/hold_1" for c in calls)
 
     def test_wait_for_approval_treats_an_operator_approval_leaving_open_as_final(self):
         # Unwrapped, as the API answers GET /approvals/{id}.
