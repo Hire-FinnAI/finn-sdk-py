@@ -3,13 +3,13 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hirefinn"
-version = "0.5.3"
-description = "Python SDK for the Finn API"
+name = "allgasnobrakes"
+version = "0.6.0"
+description = "Python SDK for the All Gas No Brakes API"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
-authors = [{ name = "Finn" }]
+authors = [{ name = "All Gas No Brakes" }]
 dependencies = ["httpx>=0.23,<1"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -22,17 +22,17 @@ classifiers = [
 dev = ["pytest>=7", "mypy>=1.5"]
 
 [project.urls]
-Homepage = "https://hirefinn.ai"
-Documentation = "https://api.hirefinn.ai/docs"
+Homepage = "https://www.allgasnobrakes.ai"
+Documentation = "https://www.allgasnobrakes.ai/docs"
 
 [tool.hatch.build.targets.wheel]
-packages = ["finn"]
+packages = ["finn", "agnb"]
 
 [tool.hatch.build.targets.sdist]
-include = ["finn", "spec", "scripts", "tests", "README.md", "LICENSE"]
+include = ["finn", "agnb", "spec", "scripts", "tests", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.mypy]
-files = ["finn"]
+files = ["finn", "agnb"]

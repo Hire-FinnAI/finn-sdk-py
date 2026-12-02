@@ -75,13 +75,13 @@ class Finn(TypedRequest, SyncCore):
     """The API client (sync). ``Client`` is the neutral name of the same class.
 
         from finn import Client
-        client = Client()  # reads FINN_API_KEY
+        client = Client()  # reads AGNB_API_KEY
         calls = client.calls.list(limit=10)
 
     Args:
         api_key: ``wsk_live_...`` org key, ``wsk_test_...`` test key, or an OAuth ``wsk_oat_...`` token (older keys:
-            ``finn_live_...``, ``finn_test_...``, ``finn_oat_...``; both work). Sent as given. Defaults to env FINN_API_KEY.
-        base_url: Defaults to env FINN_API_BASE_URL, then ``https://api.hirefinn.ai/v1``.
+            ``finn_live_...``, ``finn_test_...``, ``finn_oat_...``; both work). Sent as given. Defaults to env AGNB_API_KEY (or the older FINN_API_KEY).
+        base_url: Defaults to env AGNB_API_BASE_URL (or the older FINN_API_BASE_URL), then ``https://api.allgasnobrakes.ai/v1``.
         org: Org to act in (X-Org-Id header, formerly Finn-Org). Needed only for tokens that can use more than one
             org.
         version: Pins the API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``.
@@ -236,3 +236,7 @@ class AsyncFinn(AsyncTypedRequest, AsyncCore):
 Client = Finn
 #: The neutral name of the async client: the same class as ``AsyncFinn``.
 AsyncClient = AsyncFinn
+#: The All Gas No Brakes name of the sync client: the same class as ``Finn``.
+Agnb = Finn
+#: The All Gas No Brakes name of the async client: the same class as ``AsyncFinn``.
+AsyncAgnb = AsyncFinn
