@@ -101,6 +101,7 @@ RESOURCES: List[Dict[str, Any]] = [
         m("create_inbound", "createInboundDeployment"),
         m("retrieve", "retrieveDeployment"),
         m("stop", "stopDeployment"),
+        m("add_contacts", "addDeploymentContacts"),
         m("stop_inbound", "stopInboundDeployment"),
         m("analytics", "getDeploymentAnalytics"),
     ]},

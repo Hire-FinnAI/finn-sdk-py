@@ -39,10 +39,15 @@ class Error(V1Error, total=False):
     "Deprecated alias of `V1Error`, kept so clients generated from older versions of this spec still compile. Every error has the `V1Error` shape."
 
 
-class CreateCallRequest(TypedDict):
+class _CreateCallRequestRequired(TypedDict):
     finn_id: str
     to_number: str
+
+
+class CreateCallRequest(_CreateCallRequestRequired, total=False):
     country_code: str
+    recipient_timezone: str
+    variables: Dict[str, Union[str, float, bool]]
 
 
 class CallCreated(TypedDict):
@@ -448,6 +453,8 @@ class Deployment(_DeploymentRequired, total=False):
     recording_enabled: bool
     created_at: Optional[str]
     updated_at: Optional[str]
+    open: bool
+    waiting_for_first_contact: bool
 
 
 class _CreateOutboundDeploymentRequestScheduleRequired(TypedDict):
@@ -470,6 +477,7 @@ class CreateOutboundDeploymentRequest(_CreateOutboundDeploymentRequestRequired, 
     max_parallel_calls: int
     recording_enabled: bool
     schedule: Optional[CreateOutboundDeploymentRequestSchedule]
+    open: bool
 
 
 class _CreateInboundDeploymentRequestRequired(TypedDict):
@@ -1661,6 +1669,32 @@ class WebhookEndpointRotated(WebhookEndpoint):
     previous_secret_expires_at: str
 
 
+class _CampaignContactInputRequired(TypedDict):
+    phone: str
+
+
+class CampaignContactInput(_CampaignContactInputRequired, total=False):
+    country_code: str
+    name: str
+    variables: Dict[str, Union[str, float, bool]]
+
+
+class _AddCampaignContactsRequestRequired(TypedDict):
+    contacts: List[CampaignContactInput]
+
+
+class AddCampaignContactsRequest(_AddCampaignContactsRequestRequired, total=False):
+    idempotency_key: str
+
+
+class CampaignContactsQueued(TypedDict):
+    deployment_id: str
+    received: int
+    queued: int
+    duplicates: int
+    paused: bool
+
+
 class ListCallsResponse(TypedDict):
     success: Literal[True]
     data: List[CallSummary]
@@ -1955,6 +1989,11 @@ class RetrieveDeploymentResponse(TypedDict):
 class StopDeploymentResponse(TypedDict):
     success: Literal[True]
     data: StoppedDeployment
+
+
+class AddDeploymentContactsResponse(TypedDict):
+    success: Literal[True]
+    data: CampaignContactsQueued
 
 
 class StopInboundDeploymentResponse(TypedDict):

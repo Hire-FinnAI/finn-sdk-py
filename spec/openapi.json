@@ -9715,6 +9715,383 @@
         }
       ]
     },
+    "/deployments/{id}/contacts": {
+      "post": {
+        "tags": [
+          "Deployments"
+        ],
+        "operationId": "addDeploymentContacts",
+        "summary": "Add people to a running open campaign",
+        "description": "Queues people to be called by an open campaign (one started with `\"open\": true`, or as Dynamic in the app). Returns 202 once they are queued; the campaign dials them in turn. Before dialling, the same rules as a new campaign apply: one call per person per campaign (a person already queued or called is skipped), the per-person frequency cap, consent and do-not-call.\n\nUp to 100 people per request. Any phone that cannot be dialled refuses the whole request (422, nothing queued), so a fixed retry is safe. Send an `Idempotency-Key` header (or `idempotency_key` in the body) so a retried request is answered once.\n\n**Rate limit:** 60 requests per minute per API key, and at most 1,000 people per hour per organization (429 `rate_limited`). A member's own token (OAuth or MCP key) is held for a Workspace Supervisor's approval (202 PendingApproval); an org key runs at once.",
+        "x-mcp-tool": "add_campaign_contacts",
+        "x-required-scope": "voice:write",
+        "x-legacy-scope": "voice",
+        "x-finn-hold": {
+          "action": "deployment.contacts_add",
+          "class": "money"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The deployment (campaign) ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0e8a4c71-9b2d-4f36-a5e1-7c3d9b2f6a10"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCampaignContactsRequest"
+              },
+              "example": {
+                "contacts": [
+                  {
+                    "phone": "+14155550100",
+                    "name": "Ann Lee",
+                    "variables": {
+                      "company": "Acme"
+                    }
+                  }
+                ],
+                "idempotency_key": "lead-81234"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued, or held for approval (PendingApproval) when sent with a member's token.",
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimitPolicy"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "success",
+                        "data"
+                      ],
+                      "properties": {
+                        "success": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/CampaignContactsQueued"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/PendingApproval"
+                    }
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "deployment_id": "0e8a4c71-9b2d-4f36-a5e1-7c3d9b2f6a10",
+                    "received": 1,
+                    "queued": 1,
+                    "duplicates": 0,
+                    "paused": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation. `message` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V1Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request",
+                                "too_many_contacts"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "invalid_request": {
+                    "summary": "invalid_request",
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "contacts must be a non-empty array",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                      }
+                    }
+                  },
+                  "too_many_contacts": {
+                    "summary": "too_many_contacts",
+                    "value": {
+                      "error": {
+                        "code": "too_many_contacts",
+                        "message": "At most 100 contacts per request",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#too_many_contacts"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No deployment with that ID in your organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V1Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "deployment_not_found"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "deployment_not_found": {
+                    "summary": "deployment_not_found",
+                    "value": {
+                      "error": {
+                        "code": "deployment_not_found",
+                        "message": "No campaign with that id in this organization",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_found"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The campaign has a fixed list, or is not taking new people any more.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V1Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "campaign_not_dynamic",
+                                "campaign_not_open"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "campaign_not_dynamic": {
+                    "summary": "campaign_not_dynamic",
+                    "value": {
+                      "error": {
+                        "code": "campaign_not_dynamic",
+                        "message": "This campaign has a fixed list. Start it with \"open\": true (or as Dynamic in the app) to add people while it runs.",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#campaign_not_dynamic"
+                      }
+                    }
+                  },
+                  "campaign_not_open": {
+                    "summary": "campaign_not_open",
+                    "value": {
+                      "error": {
+                        "code": "campaign_not_open",
+                        "message": "This campaign is not taking new people (it was stopped or has ended).",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#campaign_not_open"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A phone number cannot be dialled; nothing was queued. `details` lists the bad entries by index.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V1Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_phone"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "invalid_phone": {
+                    "summary": "invalid_phone",
+                    "value": {
+                      "error": {
+                        "code": "invalid_phone",
+                        "message": "1 contact(s) have a phone number that cannot be dialled; nothing was queued",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_phone"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "423": {
+            "$ref": "#/components/responses/AiAppsPaused"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "Adding people to running campaigns is paused for now. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V1Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "append_paused"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "append_paused": {
+                    "summary": "append_paused",
+                    "value": {
+                      "error": {
+                        "code": "append_paused",
+                        "message": "Adding people to running campaigns is paused. Try again later.",
+                        "fields": [],
+                        "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
+                        "doc_url": "https://api.hirefinn.ai/docs/errors#append_paused"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/OrgId"
+        },
+        {
+          "$ref": "#/components/parameters/ApiVersion"
+        }
+      ]
+    },
     "/deployments/inbound/{finn_id}/stop": {
       "post": {
         "tags": [
@@ -33591,8 +33968,7 @@
         "type": "object",
         "required": [
           "finn_id",
-          "to_number",
-          "country_code"
+          "to_number"
         ],
         "properties": {
           "finn_id": {
@@ -33607,8 +33983,36 @@
           },
           "country_code": {
             "type": "string",
-            "description": "Calling code such as `\"1\"` or `\"+91\"` (1–4 digits, optional `+`), prepended when `to_number` has no leading `+`. Required: omitting it returns `400 invalid_request`.",
+            "description": "Calling code such as `\"1\"` or `\"+91\"` (1–4 digits, optional `+`), prepended when `to_number` has no leading `+`. Optional when `to_number` starts with `+` and a known calling code (it is read from the number); otherwise omitting it returns `400 invalid_request`.",
             "pattern": "^\\+?[0-9]{1,4}$"
+          },
+          "recipient_timezone": {
+            "type": "string",
+            "example": "America/New_York",
+            "description": "The called person's IANA time zone. Calling-hours checks and the agent's sense of \"now\" use it instead of the agent's own zone. An unknown zone is ignored and the call runs as if none was sent."
+          },
+          "variables": {
+            "type": "object",
+            "maxProperties": 50,
+            "description": "Values for the Finn's `{placeholders}` on this call, e.g. `{\"name\": \"Priya\"}`. Keys: a letter or `_`, then letters, digits, `_` or `.` (up to 64 characters); other keys are ignored. Values: strings (up to 1000 characters), numbers or booleans. Without them a placeholder in the greeting or prompt is spoken blank. `metadata` is accepted as an alias.",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "example": {
+              "name": "Priya",
+              "loan_amount": "5000"
+            }
           }
         }
       },
@@ -34685,6 +35089,14 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "True while the campaign takes new people (`POST /deployments/{id}/contacts`)."
+          },
+          "waiting_for_first_contact": {
+            "type": "boolean",
+            "description": "Present (true) on an open campaign started with no contacts that has not called yet (status `scheduled`). The first person added starts it."
           }
         }
       },
@@ -34776,6 +35188,11 @@
                 "example": "Asia/Kolkata"
               }
             }
+          },
+          "open": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep the campaign running after its list is called and take new people with `POST /deployments/{id}/contacts` (API, Zapier, n8n, MCP) until it is stopped. Not with `schedule`. The audience is the starting list. With an audience that has no contacts yet, the campaign is stored as `scheduled` with `waiting_for_first_contact: true` (no calls, no number held) and starts with the first person added; it takes one call at a time (`max_parallel_calls` above 1 returns `422 open_campaign_needs_contact`) and can be stopped while it waits."
           }
         }
       },
@@ -40388,6 +40805,98 @@
               }
             ],
             "description": "The call flow. `null` removes it."
+          }
+        }
+      },
+      "CampaignContactInput": {
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "E.164 (`+14155550100`), or a local number with `country_code`.",
+            "example": "+14155550100"
+          },
+          "country_code": {
+            "type": "string",
+            "description": "Calling code for a local `phone` (`91`, `1`). Not needed when `phone` starts with `+`.",
+            "example": "1"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Ann Lee"
+          },
+          "variables": {
+            "type": "object",
+            "description": "Extra fields for the agent's variable mapping (up to 50; letters, digits and `_`; not `name`, `phone`, `phone_number`, `country_code`). Values are sent as text.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "example": {
+              "company": "Acme",
+              "source": "webinar"
+            }
+          }
+        }
+      },
+      "AddCampaignContactsRequest": {
+        "type": "object",
+        "required": [
+          "contacts"
+        ],
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/CampaignContactInput"
+            }
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Same as the `Idempotency-Key` header, for tools that cannot set headers (Zapier, n8n). The header wins when both are sent."
+          }
+        }
+      },
+      "CampaignContactsQueued": {
+        "type": "object",
+        "required": [
+          "deployment_id",
+          "received",
+          "queued",
+          "duplicates",
+          "paused"
+        ],
+        "properties": {
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "received": {
+            "type": "integer",
+            "description": "People in the request."
+          },
+          "queued": {
+            "type": "integer",
+            "description": "People newly queued to be called."
+          },
+          "duplicates": {
+            "type": "integer",
+            "description": "People already queued for this campaign (not queued again)."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "True while the campaign's calls are paused: people wait in the queue until calls resume."
           }
         }
       }
