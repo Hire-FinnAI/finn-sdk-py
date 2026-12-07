@@ -1,7 +1,7 @@
 """Generated code. Do not edit by hand: run `python scripts/generate.py`."""
 SPEC_TITLE = 'Finn API'
 SPEC_VERSION = 'v1'
-OPERATION_COUNT = 165
+OPERATION_COUNT = 166
 
 #: operationId -> (method, path, SDK method on the client, experimental). Mirrors finn-sdk-ts operations.
 OPERATIONS = {
@@ -50,6 +50,7 @@ OPERATIONS = {
     'createInboundDeployment': ('post', '/deployments/inbound', 'deployments.create_inbound', False),
     'retrieveDeployment': ('get', '/deployments/{id}', 'deployments.retrieve', False),
     'stopDeployment': ('post', '/deployments/{id}/stop', 'deployments.stop', False),
+    'addDeploymentContacts': ('post', '/deployments/{id}/contacts', 'deployments.add_contacts', False),
     'stopInboundDeployment': ('post', '/deployments/inbound/{finn_id}/stop', 'deployments.stop_inbound', False),
     'retrieveWallet': ('get', '/wallet', 'wallet.retrieve', False),
     'listWalletTransactions': ('get', '/wallet/transactions', 'wallet.list_transactions', False),

@@ -634,6 +634,19 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    def add_contacts(self, id: str, body: t.AddCampaignContactsRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddDeploymentContactsResponse, PendingApproval]:
+        """Add people to a running open campaign.
+
+        ``POST /deployments/{id}/contacts`` (addDeploymentContacts).
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/deployments/{id}/contacts',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
     def stop_inbound(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
         """Stop an inbound deployment.
 
@@ -2882,6 +2895,19 @@ class AsyncDeployments(AsyncResource):
         return await self._do(
             'post', '/deployments/{id}/stop',
             path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def add_contacts(self, id: str, body: t.AddCampaignContactsRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddDeploymentContactsResponse, PendingApproval]:
+        """Add people to a running open campaign.
+
+        ``POST /deployments/{id}/contacts`` (addDeploymentContacts).
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/deployments/{id}/contacts',
+            path_params={'id': id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 

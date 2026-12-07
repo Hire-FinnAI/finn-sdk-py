@@ -69,7 +69,7 @@ def _resolve(finn: Any, trail: Tuple[str, ...]) -> Any:
 
 def test_the_sdk_has_a_method_for_every_operation_in_the_spec():
     covered = {m["op"] for _, m in METHODS}
-    assert len(OPS) == 165
+    assert len(OPS) == 166
     assert covered == set(OPS)
 
 
@@ -142,7 +142,8 @@ def test_generated_names_mirror_the_typescript_sdk():
     assert OPERATIONS["getOrganization"][2] == "organization.get"
     assert OPERATIONS["runSalesPlay"] == ("post", "/sales/plays/{slug}/run", "sales.run_play", True)
     assert OPERATIONS["createCall"][2] == "calls.create"  # hand-written names are kept
-    assert len(OPERATIONS) == 165
+    assert len(OPERATIONS) == 166
+    assert OPERATIONS["addDeploymentContacts"][2] == "deployments.add_contacts"  # R4b D1, same as finn-sdk-ts
     # Rolling out (flag-gated, from open backend PRs); same names as finn-sdk-ts.
     assert OPERATIONS["testWebhookEndpoint"][2] == "webhooks.test_endpoint"
     assert OPERATIONS["redeliverWebhookDelivery"][2] == "webhooks.redeliver_delivery"
@@ -170,7 +171,7 @@ def test_strip_noun_removes_whole_words_only():
 
 def test_readme_coverage_is_current():
     readme = (ROOT / "README.md").read_text("utf-8")
-    assert "The SDK covers **165 of 165** operations" in readme
+    assert "The SDK covers **166 of 166** operations" in readme
     assert "| `finn.sales` (experimental) |" in readme
 
 

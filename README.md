@@ -114,8 +114,8 @@ replace `Authorization`.
 ### Coverage
 
 <!-- generated:coverage:start (scripts/generate.py; do not edit by hand) -->
-The SDK covers **165 of 165** operations in the spec (Finn API v1):
-72 through the hand-written methods above and 93 through generated ones, listed here.
+The SDK covers **166 of 166** operations in the spec (Finn API v1):
+73 through the hand-written methods above and 93 through generated ones, listed here.
 
 | Property | Generated methods |
 |---|---|

@@ -368,6 +368,21 @@ class TestRetries:
         assert calls[1].headers["idempotency-key"] == key
         assert "post /webhook_endpoints" in AUTO_IDEMPOTENCY_ROUTES
 
+    def test_r4b_add_contacts_posts_the_contacts_with_an_automatic_key_reused_on_retry(self):
+        queued = {"success": True, "data": {"deployment_id": "d1", "received": 1, "queued": 1, "duplicates": 0, "paused": False}}
+        finn, calls, _ = client([json_(503, {"error": "unavailable"}), json_(202, queued)])
+        res = finn.deployments.add_contacts("d1", {"contacts": [{"phone": "+14155550100", "name": "Ann", "variables": {"company": "Acme"}}]})
+        assert len(calls) == 2
+        assert calls[0].method == "POST"
+        assert calls[0].url.path.endswith("/deployments/d1/contacts")
+        assert body_of(calls[0])["contacts"][0]["phone"] == "+14155550100"
+        key = calls[0].headers.get("idempotency-key")
+        assert key
+        assert calls[1].headers["idempotency-key"] == key
+        assert res["data"]["queued"] == 1
+        assert "post /deployments/{id}/contacts" in AUTO_IDEMPOTENCY_ROUTES
+        assert honours_idempotency_key("post", "/deployments/d1/contacts")
+
     def test_does_not_retry_a_keyed_post_on_a_route_that_ignores_the_key(self):
         finn, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
         with pytest.raises(FinnError):
