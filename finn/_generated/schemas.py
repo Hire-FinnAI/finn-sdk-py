@@ -454,6 +454,7 @@ class Deployment(_DeploymentRequired, total=False):
     created_at: Optional[str]
     updated_at: Optional[str]
     open: bool
+    waiting_for_first_contact: bool
 
 
 class _CreateOutboundDeploymentRequestScheduleRequired(TypedDict):

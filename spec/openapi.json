@@ -35093,6 +35093,10 @@
           "open": {
             "type": "boolean",
             "description": "True while the campaign takes new people (`POST /deployments/{id}/contacts`)."
+          },
+          "waiting_for_first_contact": {
+            "type": "boolean",
+            "description": "Present (true) on an open campaign started with no contacts that has not called yet (status `scheduled`). The first person added starts it."
           }
         }
       },
@@ -35188,7 +35192,7 @@
           "open": {
             "type": "boolean",
             "default": false,
-            "description": "Keep the campaign running after its list is called and take new people with `POST /deployments/{id}/contacts` (API, Zapier, n8n, MCP) until it is stopped. Not with `schedule`. The audience is the starting list (at least one contact)."
+            "description": "Keep the campaign running after its list is called and take new people with `POST /deployments/{id}/contacts` (API, Zapier, n8n, MCP) until it is stopped. Not with `schedule`. The audience is the starting list. With an audience that has no contacts yet, the campaign is stored as `scheduled` with `waiting_for_first_contact: true` (no calls, no number held) and starts with the first person added; it takes one call at a time (`max_parallel_calls` above 1 returns `422 open_campaign_needs_contact`) and can be stopped while it waits."
           }
         }
       },
