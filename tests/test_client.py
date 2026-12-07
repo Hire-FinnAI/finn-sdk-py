@@ -237,6 +237,20 @@ class TestIdempotency:
         finn.calls.create(CALL_BODY)
         assert UUID4.match(calls[0].headers["idempotency-key"])
 
+    def test_sends_call_variables_and_recipient_timezone(self):
+        # R2 W2-A: CreateCallRequest.variables reaches POST /calls as given.
+        finn, calls, _ = client([json_(202, {"success": True, "data": {}})])
+        finn.calls.create({
+            "finn_id": FINN_ID,
+            "to_number": "+14155550142",
+            "recipient_timezone": "America/New_York",
+            "variables": {"name": "Priya", "amount": 5000, "vip": True},
+        })
+        sent = __import__("json").loads(calls[0].content)
+        assert sent["variables"] == {"name": "Priya", "amount": 5000, "vip": True}
+        assert sent["recipient_timezone"] == "America/New_York"
+        assert "country_code" not in sent
+
     def test_uses_the_caller_key_when_given_and_none_when_idempotency_key_is_false(self):
         finn, calls, _ = client([json_(202, {"success": True, "data": {}})])
         finn.calls.create(CALL_BODY, idempotency_key="my-key-1")

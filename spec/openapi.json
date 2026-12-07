@@ -33591,8 +33591,7 @@
         "type": "object",
         "required": [
           "finn_id",
-          "to_number",
-          "country_code"
+          "to_number"
         ],
         "properties": {
           "finn_id": {
@@ -33607,8 +33606,36 @@
           },
           "country_code": {
             "type": "string",
-            "description": "Calling code such as `\"1\"` or `\"+91\"` (1–4 digits, optional `+`), prepended when `to_number` has no leading `+`. Required: omitting it returns `400 invalid_request`.",
+            "description": "Calling code such as `\"1\"` or `\"+91\"` (1–4 digits, optional `+`), prepended when `to_number` has no leading `+`. Optional when `to_number` starts with `+` and a known calling code (it is read from the number); otherwise omitting it returns `400 invalid_request`.",
             "pattern": "^\\+?[0-9]{1,4}$"
+          },
+          "recipient_timezone": {
+            "type": "string",
+            "example": "America/New_York",
+            "description": "The called person's IANA time zone. Calling-hours checks and the agent's sense of \"now\" use it instead of the agent's own zone. An unknown zone is ignored and the call runs as if none was sent."
+          },
+          "variables": {
+            "type": "object",
+            "maxProperties": 50,
+            "description": "Values for the Finn's `{placeholders}` on this call, e.g. `{\"name\": \"Priya\"}`. Keys: a letter or `_`, then letters, digits, `_` or `.` (up to 64 characters); other keys are ignored. Values: strings (up to 1000 characters), numbers or booleans. Without them a placeholder in the greeting or prompt is spoken blank. `metadata` is accepted as an alias.",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "example": {
+              "name": "Priya",
+              "loan_amount": "5000"
+            }
           }
         }
       },

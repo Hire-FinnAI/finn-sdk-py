@@ -39,10 +39,15 @@ class Error(V1Error, total=False):
     "Deprecated alias of `V1Error`, kept so clients generated from older versions of this spec still compile. Every error has the `V1Error` shape."
 
 
-class CreateCallRequest(TypedDict):
+class _CreateCallRequestRequired(TypedDict):
     finn_id: str
     to_number: str
+
+
+class CreateCallRequest(_CreateCallRequestRequired, total=False):
     country_code: str
+    recipient_timezone: str
+    variables: Dict[str, Union[str, float, bool]]
 
 
 class CallCreated(TypedDict):
