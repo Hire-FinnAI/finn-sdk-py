@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+Campaign contacts, open campaigns and call variables. Needs the 2026-12-07 backend release.
+
+### Added
+
+- `client.deployments.add_contacts(id, body)`: add contacts to a running campaign (`POST /v1/deployments/{id}/contacts`).
+  Sends an `Idempotency-Key` automatically, so retries are safe. Async client too.
+- `open` flag on campaign (deployment) create and in responses: an open campaign can start with no contacts and waits
+  for its first one (`waiting_for_first_contact`).
+- `CreateCallRequest.variables` (placeholder values for the agent prompt) and `recipient_timezone`; `country_code` is
+  optional when the number has a leading `+`.
+
 ## 0.6.0
 
 The SDK moves to the All Gas No Brakes name. Nothing you use today breaks.
