@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Vendored OpenAPI spec (`servers`, error `doc_url`s, examples) uses `api.allgasnobrakes.ai` / `www.allgasnobrakes.ai` (hirefinn.ai expires 2027-01-03). No code change; the default base URL was already `https://api.allgasnobrakes.ai/v1`.
+
 ## 0.7.0
 
 Campaign contacts, open campaigns and call variables. Needs the 2026-12-07 backend release.
