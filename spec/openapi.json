@@ -4,11 +4,11 @@
     "title": "Finn API",
     "version": "v1",
     "summary": "Create voice agents, place calls, read and update CRM records, start Finn Operator cases and decide approvals.",
-    "description": "The Finn API is a REST API for building on Finn voice agents (\"Finns\"): create and configure Finns, rent phone numbers, upload audiences, start inbound and outbound deployments, place single calls, read call results and the wallet ledger, and receive a signed `call.completed` webhook when each call ends.\n\nThe API is in **beta**. Every operation here is live; shapes can still change before general availability.\n\n## What this API covers\nThis API covers Finn's voice agents (scopes `voice:read`, `voice:write`), CRM records (Records), Finn Operator agents, cases and approvals (Agents, Cases, Approvals), the chat inbox (Chat, beta: switched on per organization), sales and the dialer, webhook endpoints, and reading your organization's members, integrations and API keys. AI assistants can also reach Finn agents and the CRM through the [MCP server](https://www.hirefinn.ai/docs/mcp).\n\n## Getting started\n1. Create an API key in the dashboard under **Settings → Integrations → API keys**.\n2. Pick a voice with `GET /voices`.\n3. Create a Finn with `POST /finns` (`name` and `voice` are required).\n4. Place a test call to your own phone with `POST /calls`, or create an audience with `POST /audiences` and start an outbound deployment with `POST /deployments` from a number listed by `GET /phone_numbers`.\n5. Add a webhook endpoint (in the dashboard or with `POST /webhook_endpoints`) to receive `call.completed` after each call, and read any call with `GET /calls/{call_uuid}`.\n\nThe step-by-step version with full requests is the [API quickstart](https://www.hirefinn.ai/docs/api-quickstart).\n\n## Authentication\nSend an API key as a bearer token: `Authorization: Bearer finn_live_...`. Create and revoke keys in the dashboard under **Settings → Integrations → API keys**; `GET /organization/api_keys` lists them (it never shows a key itself). Each key belongs to one organization and reaches only that organization's data, limited by the key's scopes. Scopes are `product:access` (`voice:read`, `crm:write`, `operator:read`, `approvals:write`...; `chat:read` and `chat:write` are for the separate Chat API); the names keys were made with before (`voice`, `cases:read`, `cases:write`, `dnc:write`) still work and mean what they did. A new key gets `voice` (read and write) unless you pick others; a key made before scopes existed keeps what it had. A missing scope returns `403 insufficient_scope`. See the `ApiKey` security scheme and [scopes](https://www.hirefinn.ai/docs/api-scopes). A `finn_live_` key is live: calls are real and billed. Where test keys are switched on for your organization, a `finn_test_` key works in a practice copy of it: reads, writes and agent runs behave for real, nothing reaches a customer or spends credit, and the operations that place calls, send messages or spend credit answer `403 test_mode`.\n\nCall the API from your server; never put a key in browser or mobile code.\n\n## Requests and responses\nRequest bodies are JSON (`Content-Type: application/json`, at most 10 MB). Voice endpoints answer `{ \"success\": true, \"data\": ... }`; their lists add `limit` and `offset`. Records, Cases and Approvals don't use this envelope: they return the object itself (for example `{ \"contact\": ... }`). Cursor lists (Agents, Chat, webhook endpoints, sales, the dialer, organization) answer `{ \"data\": [...], \"next_cursor\": ..., \"has_more\": ... }`. IDs are UUIDs, timestamps are ISO 8601 and phone numbers are E.164 where noted. A resource in another organization returns `404`, the same as one that does not exist.\n\n## Errors\nEvery error returns an HTTP status and one body shape:\n\n```json\n{ \"error\": { \"code\": \"insufficient_scope\", \"message\": \"...\", \"fields\": [], \"request_id\": \"req_...\", \"doc_url\": \"https://api.hirefinn.ai/docs/errors#insufficient_scope\" } }\n```\n\nCheck `error.code`, not `message`. `fields` lists each invalid input (`field`, `code`, `message`) and, as entries with `code` `context`, extra facts such as `action_url` (the dashboard page that fixes it) or Operator's cap details. `request_id` matches the `X-Request-Id` header; quote it to support. `insufficient_scope` adds `required_scope`.\n\nThis holds before an endpoint runs too: a body that is not valid JSON returns `400 invalid_request` with a `body` field of code `invalid_json`, a body over 10 MB returns `413 payload_too_large`, and an unknown path returns `401` without a valid key and `404 not_found` with one.\n\n## Rate limits\nLimits are counted per API key in fixed 60-second windows, per endpoint group, and shared across all of Finn's servers; each operation lists its limit. Responses carry `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the window resets). Over the limit returns `429 rate_limited` with `Retry-After`; nothing was done, so it is safe to retry after waiting.\n\n## Pagination\nVoice lists take `limit` and `offset` and return no total count (except audience contacts and the do-not-call list): keep requesting with a larger `offset` until a page returns fewer than `limit` items. Cursor lists take `limit` and `cursor`: pass the last page's `next_cursor` until `has_more` is false; a cursor works only with the list and filters it came from (else `400 invalid_cursor`). Records use `page` and `page_size`; cases use `before`; a case's events use `after` (its `next_after`).\n\n## Retries\nMany writes accept an `Idempotency-Key` header: everything that spends money (`POST /calls`, `POST /deployments`, `POST /deployments/inbound`, `POST /phone_numbers`), starting a case, Chat sends (which require one), and the other writes whose parameters list it. A retry with the same key and body within 24 hours returns the first response instead of doing the work twice; the same key with another body is `422 idempotency_key_reused`, and one still running is `409 idempotency_in_progress`. Keys are per API key (or per OAuth app or MCP key), so two integrations never share them. A write that takes no key is not idempotent; check state before retrying it after a timeout or a `5xx`.\n\n## Webhooks\nAdd webhook endpoints in the dashboard under **Settings → Integrations → Webhooks** or with the `/webhook_endpoints` operations (create, change, delete, list deliveries, send a test event, redeliver, rotate the signing secret; some need switching on for your organization). See the `call.completed` webhook for the signature and retry behaviour; `contact.updated`, `case.created`, `case.completed` and `approval.requested` are also described here. The full list of 14 events is in [webhook-events](https://www.hirefinn.ai/docs/webhook-events)."
+    "description": "The Finn API is a REST API for building on Finn voice agents (\"Finns\"): create and configure Finns, rent phone numbers, upload audiences, start inbound and outbound deployments, place single calls, read call results and the wallet ledger, and receive a signed `call.completed` webhook when each call ends.\n\nThe API is in **beta**. Every operation here is live; shapes can still change before general availability.\n\n## What this API covers\nThis API covers Finn's voice agents (scopes `voice:read`, `voice:write`), CRM records (Records), Finn Operator agents, cases and approvals (Agents, Cases, Approvals), the chat inbox (Chat, beta: switched on per organization), sales and the dialer, webhook endpoints, and reading your organization's members, integrations and API keys. AI assistants can also reach Finn agents and the CRM through the [MCP server](https://www.allgasnobrakes.ai/docs/mcp).\n\n## Getting started\n1. Create an API key in the dashboard under **Settings → Integrations → API keys**.\n2. Pick a voice with `GET /voices`.\n3. Create a Finn with `POST /finns` (`name` and `voice` are required).\n4. Place a test call to your own phone with `POST /calls`, or create an audience with `POST /audiences` and start an outbound deployment with `POST /deployments` from a number listed by `GET /phone_numbers`.\n5. Add a webhook endpoint (in the dashboard or with `POST /webhook_endpoints`) to receive `call.completed` after each call, and read any call with `GET /calls/{call_uuid}`.\n\nThe step-by-step version with full requests is the [API quickstart](https://www.allgasnobrakes.ai/docs/api-quickstart).\n\n## Authentication\nSend an API key as a bearer token: `Authorization: Bearer finn_live_...`. Create and revoke keys in the dashboard under **Settings → Integrations → API keys**; `GET /organization/api_keys` lists them (it never shows a key itself). Each key belongs to one organization and reaches only that organization's data, limited by the key's scopes. Scopes are `product:access` (`voice:read`, `crm:write`, `operator:read`, `approvals:write`...; `chat:read` and `chat:write` are for the separate Chat API); the names keys were made with before (`voice`, `cases:read`, `cases:write`, `dnc:write`) still work and mean what they did. A new key gets `voice` (read and write) unless you pick others; a key made before scopes existed keeps what it had. A missing scope returns `403 insufficient_scope`. See the `ApiKey` security scheme and [scopes](https://www.allgasnobrakes.ai/docs/api-scopes). A `finn_live_` key is live: calls are real and billed. Where test keys are switched on for your organization, a `finn_test_` key works in a practice copy of it: reads, writes and agent runs behave for real, nothing reaches a customer or spends credit, and the operations that place calls, send messages or spend credit answer `403 test_mode`.\n\nCall the API from your server; never put a key in browser or mobile code.\n\n## Requests and responses\nRequest bodies are JSON (`Content-Type: application/json`, at most 10 MB). Voice endpoints answer `{ \"success\": true, \"data\": ... }`; their lists add `limit` and `offset`. Records, Cases and Approvals don't use this envelope: they return the object itself (for example `{ \"contact\": ... }`). Cursor lists (Agents, Chat, webhook endpoints, sales, the dialer, organization) answer `{ \"data\": [...], \"next_cursor\": ..., \"has_more\": ... }`. IDs are UUIDs, timestamps are ISO 8601 and phone numbers are E.164 where noted. A resource in another organization returns `404`, the same as one that does not exist.\n\n## Errors\nEvery error returns an HTTP status and one body shape:\n\n```json\n{ \"error\": { \"code\": \"insufficient_scope\", \"message\": \"...\", \"fields\": [], \"request_id\": \"req_...\", \"doc_url\": \"https://api.allgasnobrakes.ai/docs/errors#insufficient_scope\" } }\n```\n\nCheck `error.code`, not `message`. `fields` lists each invalid input (`field`, `code`, `message`) and, as entries with `code` `context`, extra facts such as `action_url` (the dashboard page that fixes it) or Operator's cap details. `request_id` matches the `X-Request-Id` header; quote it to support. `insufficient_scope` adds `required_scope`.\n\nThis holds before an endpoint runs too: a body that is not valid JSON returns `400 invalid_request` with a `body` field of code `invalid_json`, a body over 10 MB returns `413 payload_too_large`, and an unknown path returns `401` without a valid key and `404 not_found` with one.\n\n## Rate limits\nLimits are counted per API key in fixed 60-second windows, per endpoint group, and shared across all of Finn's servers; each operation lists its limit. Responses carry `RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the window resets). Over the limit returns `429 rate_limited` with `Retry-After`; nothing was done, so it is safe to retry after waiting.\n\n## Pagination\nVoice lists take `limit` and `offset` and return no total count (except audience contacts and the do-not-call list): keep requesting with a larger `offset` until a page returns fewer than `limit` items. Cursor lists take `limit` and `cursor`: pass the last page's `next_cursor` until `has_more` is false; a cursor works only with the list and filters it came from (else `400 invalid_cursor`). Records use `page` and `page_size`; cases use `before`; a case's events use `after` (its `next_after`).\n\n## Retries\nMany writes accept an `Idempotency-Key` header: everything that spends money (`POST /calls`, `POST /deployments`, `POST /deployments/inbound`, `POST /phone_numbers`), starting a case, Chat sends (which require one), and the other writes whose parameters list it. A retry with the same key and body within 24 hours returns the first response instead of doing the work twice; the same key with another body is `422 idempotency_key_reused`, and one still running is `409 idempotency_in_progress`. Keys are per API key (or per OAuth app or MCP key), so two integrations never share them. A write that takes no key is not idempotent; check state before retrying it after a timeout or a `5xx`.\n\n## Webhooks\nAdd webhook endpoints in the dashboard under **Settings → Integrations → Webhooks** or with the `/webhook_endpoints` operations (create, change, delete, list deliveries, send a test event, redeliver, rotate the signing secret; some need switching on for your organization). See the `call.completed` webhook for the signature and retry behaviour; `contact.updated`, `case.created`, `case.completed` and `approval.requested` are also described here. The full list of 14 events is in [webhook-events](https://www.allgasnobrakes.ai/docs/webhook-events)."
   },
   "servers": [
     {
-      "url": "https://api.hirefinn.ai/api/v1",
+      "url": "https://api.allgasnobrakes.ai/api/v1",
       "description": "Production"
     }
   ],
@@ -211,7 +211,7 @@
                         "message": "finn_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -223,7 +223,7 @@
                         "message": "to_number is required",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -235,7 +235,7 @@
                         "message": "country_code is required: the calling code, e.g. \"1\" or \"+91\"",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -284,12 +284,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#insufficient_credits"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#insufficient_credits"
                       }
                     }
                   }
@@ -333,7 +333,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#finn_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#finn_not_found"
                       }
                     }
                   }
@@ -359,7 +359,7 @@
                     "message": "A request with this Idempotency-Key is still running. Retry shortly to get its result.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#idempotency_in_progress"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#idempotency_in_progress"
                   }
                 }
               }
@@ -378,7 +378,7 @@
                     "message": "This Idempotency-Key was already used with a different request. Use a new key for a new request.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#idempotency_key_reused"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#idempotency_key_reused"
                   }
                 }
               }
@@ -426,7 +426,7 @@
                         "message": "The call could not be placed. Try again, or contact Finn support if it keeps failing.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#call_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#call_failed"
                       }
                     }
                   }
@@ -773,7 +773,7 @@
                         "message": "call_uuid must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -820,7 +820,7 @@
                         "message": "No call with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#call_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#call_not_found"
                       }
                     }
                   }
@@ -1186,7 +1186,7 @@
                         "message": "Missing required field(s): voice",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1198,7 +1198,7 @@
                         "message": "Unknown field(s): tts_service",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1210,7 +1210,7 @@
                         "message": "voice is not one of the voices from GET /voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1222,7 +1222,7 @@
                         "message": "max_call_duration_minutes must be one of 1, 3, 5, 10, 15, 30, 60 or null",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -1271,12 +1271,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#feature_not_allowed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#feature_not_allowed"
                       }
                     }
                   }
@@ -1322,12 +1322,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=api",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=api"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=api",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=api"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#api_key_owner_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#api_key_owner_required"
                       }
                     }
                   }
@@ -1377,7 +1377,7 @@
                         "message": "Could not load voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#voices_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#voices_unavailable"
                       }
                     }
                   }
@@ -1530,7 +1530,7 @@
                         "message": "finn_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -1577,7 +1577,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_found"
                       }
                     }
                   }
@@ -1797,7 +1797,7 @@
                         "message": "Provide at least one field to update",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1809,7 +1809,7 @@
                         "message": "name cannot be null",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1821,7 +1821,7 @@
                         "message": "voice is not one of the voices from GET /voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -1833,7 +1833,7 @@
                         "message": "max_call_duration_minutes must be one of 1, 3, 5, 10, 15, 30, 60 or null",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -1882,12 +1882,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#feature_not_allowed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#feature_not_allowed"
                       }
                     }
                   }
@@ -1931,7 +1931,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_found"
                       }
                     }
                   }
@@ -1981,7 +1981,7 @@
                         "message": "Could not load voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#voices_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#voices_unavailable"
                       }
                     }
                   }
@@ -2097,7 +2097,7 @@
                         "message": "finn_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -2144,7 +2144,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_found"
                       }
                     }
                   }
@@ -2189,7 +2189,7 @@
                         "message": "Only draft Finns can be deleted",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_draft"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_draft"
                       }
                     }
                   },
@@ -2201,7 +2201,7 @@
                         "message": "This Finn is referenced by deployments and cannot be deleted.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_in_use"
                       }
                     }
                   }
@@ -2374,7 +2374,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_found"
                       }
                     }
                   }
@@ -2596,7 +2596,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#assistant_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#assistant_not_found"
                       }
                     }
                   }
@@ -4883,7 +4883,7 @@
                         "message": "search must be at most 100 characters",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -4932,12 +4932,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#feature_not_allowed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#feature_not_allowed"
                       }
                     }
                   }
@@ -4987,7 +4987,7 @@
                         "message": "Could not load voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#voices_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#voices_unavailable"
                       }
                     }
                   }
@@ -5122,7 +5122,7 @@
                         "message": "voice_id is not valid",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -5171,12 +5171,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#feature_not_allowed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#feature_not_allowed"
                       }
                     }
                   }
@@ -5220,7 +5220,7 @@
                         "message": "No voice with that id",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#voice_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#voice_not_found"
                       }
                     }
                   }
@@ -5270,7 +5270,7 @@
                         "message": "Could not load voices",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#voices_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#voices_unavailable"
                       }
                     }
                   }
@@ -5535,7 +5535,7 @@
                         "message": "phone_number must be a number from GET /phone_numbers/available",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -5547,7 +5547,7 @@
                         "message": "The number is priced in a different currency from your wallet.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#price_currency_mismatch"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#price_currency_mismatch"
                       }
                     }
                   }
@@ -5596,8 +5596,8 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           },
                           {
                             "field": "required_credits",
@@ -5613,7 +5613,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#insufficient_credits"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#insufficient_credits"
                       }
                     }
                   }
@@ -5660,12 +5660,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=telephony-account",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=telephony-account"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=telephony-account",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=telephony-account"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#compliance_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#compliance_required"
                       }
                     }
                   },
@@ -5677,7 +5677,7 @@
                         "message": "Number rental is not available for this organization. Contact Finn support.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#rental_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#rental_unavailable"
                       }
                     }
                   }
@@ -5723,12 +5723,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=integrations",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=integrations"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#api_key_owner_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#api_key_owner_required"
                       }
                     }
                   }
@@ -5749,7 +5749,7 @@
                     "message": "This Idempotency-Key was already used with a different request. Use a new key for a new request.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#idempotency_key_reused"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#idempotency_key_reused"
                   }
                 }
               }
@@ -5802,7 +5802,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#rent_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#rent_failed"
                       }
                     }
                   },
@@ -5814,7 +5814,7 @@
                         "message": "Something went wrong on our side. Retry, and contact support with the request_id if it keeps happening.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#internal_error"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#internal_error"
                       }
                     }
                   }
@@ -5858,7 +5858,7 @@
                         "message": "Could not confirm the rental price for this number. Please try again.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#price_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#price_unavailable"
                       }
                     }
                   }
@@ -6027,7 +6027,7 @@
                         "message": "country must be a 2-letter ISO country code (e.g. IN, US)",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -6076,12 +6076,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=telephony-account",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=telephony-account"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=telephony-account",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=telephony-account"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#compliance_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#compliance_required"
                       }
                     }
                   }
@@ -6131,7 +6131,7 @@
                         "message": "Unable to fetch numbers from the carrier right now. Please try again.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#provider_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#provider_unavailable"
                       }
                     }
                   }
@@ -6268,7 +6268,7 @@
                         "message": "id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -6315,7 +6315,7 @@
                         "message": "No phone number with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_not_found"
                       }
                     }
                   }
@@ -6447,7 +6447,7 @@
                         "message": "id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -6494,7 +6494,7 @@
                         "message": "No phone number with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_not_found"
                       }
                     }
                   }
@@ -6538,7 +6538,7 @@
                         "message": "This number is in the number pool of a running deployment. Stop the deployment, then release the number.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#number_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#number_in_use"
                       }
                     }
                   }
@@ -6588,7 +6588,7 @@
                         "message": "Could not release the number at the carrier. Please try again.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#provider_unavailable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#provider_unavailable"
                       }
                     }
                   }
@@ -6868,7 +6868,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7005,7 +7005,7 @@
                         "message": "audience_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7052,7 +7052,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   }
@@ -7175,7 +7175,7 @@
                         "message": "audience_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7222,7 +7222,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   }
@@ -7403,7 +7403,7 @@
                         "message": "audience_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7451,7 +7451,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   },
@@ -7463,7 +7463,7 @@
                         "message": "The contact file for this audience no longer exists",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#contacts_file_missing"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#contacts_file_missing"
                       }
                     }
                   }
@@ -7634,7 +7634,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7682,7 +7682,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   },
@@ -7694,7 +7694,7 @@
                         "message": "The contact file for this audience no longer exists",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#contacts_file_missing"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#contacts_file_missing"
                       }
                     }
                   }
@@ -7747,7 +7747,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_in_use"
                       }
                     }
                   },
@@ -7759,7 +7759,7 @@
                         "message": "This audience has no contact file to edit",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_editable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_editable"
                       }
                     }
                   },
@@ -7771,7 +7771,7 @@
                         "message": "An audience can hold at most 50000 contacts",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_limit_exceeded"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_limit_exceeded"
                       }
                     }
                   }
@@ -7925,7 +7925,7 @@
                         "message": "phone must be a phone number including its country code",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -7974,7 +7974,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   },
@@ -7986,7 +7986,7 @@
                         "message": "The contact file for this audience no longer exists",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#contacts_file_missing"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#contacts_file_missing"
                       }
                     }
                   },
@@ -7998,7 +7998,7 @@
                         "message": "No contact with that phone number in this audience",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#contact_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#contact_not_found"
                       }
                     }
                   }
@@ -8051,7 +8051,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_in_use"
                       }
                     }
                   },
@@ -8063,7 +8063,7 @@
                         "message": "This audience has no contact file to edit",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_editable"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_editable"
                       }
                     }
                   },
@@ -8075,7 +8075,7 @@
                         "message": "Cannot remove the last contact; archive the audience instead",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_would_be_empty"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_would_be_empty"
                       }
                     }
                   }
@@ -8266,7 +8266,7 @@
                         "message": "call_type must be inbound or outbound",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -8420,7 +8420,7 @@
                         "message": "max_parallel_calls must be an integer from 1 to 5",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -8469,12 +8469,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=billing",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=billing"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=billing"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#insufficient_credits"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#insufficient_credits"
                       }
                     }
                   }
@@ -8520,7 +8520,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#finn_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#finn_not_found"
                       }
                     }
                   },
@@ -8532,7 +8532,7 @@
                         "message": "No usable phone number with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_not_found"
                       }
                     }
                   },
@@ -8544,7 +8544,7 @@
                         "message": "No audience with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_found"
                       }
                     }
                   }
@@ -8599,7 +8599,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_already_active"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_already_active"
                       }
                     }
                   },
@@ -8611,7 +8611,7 @@
                         "message": "Phone number +14155550123 is already allocated to a live deployment. Please choose a different number or end the other deployment first.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_in_use"
                       }
                     }
                   },
@@ -8623,7 +8623,7 @@
                         "message": "This number is isolated after a spam-flag check. Release it in the dashboard first.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_isolated"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_isolated"
                       }
                     }
                   },
@@ -8637,12 +8637,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=integrations",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=integrations"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#api_key_owner_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#api_key_owner_required"
                       }
                     }
                   },
@@ -8654,7 +8654,7 @@
                         "message": "Conflict",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#conflict"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#conflict"
                       }
                     }
                   }
@@ -8701,7 +8701,7 @@
                         "message": "Scheduled deployments are not available yet. Omit schedule to start the deployment now.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#schedule_not_supported"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#schedule_not_supported"
                       }
                     }
                   },
@@ -8713,7 +8713,7 @@
                         "message": "This audience has no contacts. Add contacts before deploying.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_ready"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_ready"
                       }
                     }
                   },
@@ -8725,7 +8725,7 @@
                         "message": "Dynamic audiences cannot be deployed through the API",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#audience_not_supported"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#audience_not_supported"
                       }
                     }
                   },
@@ -8744,7 +8744,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_rejected"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_rejected"
                       }
                     }
                   }
@@ -8794,7 +8794,7 @@
                         "message": "Deployment could not be created",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_failed"
                       }
                     }
                   }
@@ -8950,7 +8950,7 @@
                         "message": "phone_number_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -8998,7 +8998,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#finn_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#finn_not_found"
                       }
                     }
                   },
@@ -9010,7 +9010,7 @@
                         "message": "No usable phone number with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_not_found"
                       }
                     }
                   }
@@ -9065,7 +9065,7 @@
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_already_active"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_already_active"
                       }
                     }
                   },
@@ -9077,7 +9077,7 @@
                         "message": "This number already has a live inbound deployment for another Finn. Stop it before deploying.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_in_use"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_in_use"
                       }
                     }
                   },
@@ -9089,7 +9089,7 @@
                         "message": "This number is isolated after a spam-flag check. Release it in the dashboard first.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#phone_number_isolated"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#phone_number_isolated"
                       }
                     }
                   },
@@ -9103,12 +9103,12 @@
                           {
                             "field": "action_url",
                             "code": "context",
-                            "message": "https://www.hirefinn.ai/dashboard/settings?tab=integrations",
-                            "value": "https://www.hirefinn.ai/dashboard/settings?tab=integrations"
+                            "message": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations",
+                            "value": "https://www.allgasnobrakes.ai/dashboard/settings?tab=integrations"
                           }
                         ],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#api_key_owner_required"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#api_key_owner_required"
                       }
                     }
                   },
@@ -9120,7 +9120,7 @@
                         "message": "Conflict",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#conflict"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#conflict"
                       }
                     }
                   }
@@ -9164,7 +9164,7 @@
                         "message": "Deployment was rejected",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_rejected"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_rejected"
                       }
                     }
                   }
@@ -9214,7 +9214,7 @@
                         "message": "Deployment could not be created",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_failed"
                       }
                     }
                   }
@@ -9361,7 +9361,7 @@
                         "message": "id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -9408,7 +9408,7 @@
                         "message": "No deployment with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_not_found"
                       }
                     }
                   }
@@ -9540,7 +9540,7 @@
                         "message": "id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -9587,7 +9587,7 @@
                         "message": "No deployment with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_not_found"
                       }
                     }
                   }
@@ -9632,7 +9632,7 @@
                         "message": "Stop inbound deployments with POST /api/v1/deployments/inbound/{finn_id}/stop",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#use_inbound_stop"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#use_inbound_stop"
                       }
                     }
                   },
@@ -9644,7 +9644,7 @@
                         "message": "Deployment is already completed",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_active"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_not_active"
                       }
                     }
                   }
@@ -9694,7 +9694,7 @@
                         "message": "Deployment could not be stopped",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#stop_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#stop_failed"
                       }
                     }
                   }
@@ -9860,7 +9860,7 @@
                         "message": "contacts must be a non-empty array",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   },
@@ -9872,7 +9872,7 @@
                         "message": "At most 100 contacts per request",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#too_many_contacts"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#too_many_contacts"
                       }
                     }
                   }
@@ -9919,7 +9919,7 @@
                         "message": "No campaign with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_not_found"
                       }
                     }
                   }
@@ -9964,7 +9964,7 @@
                         "message": "This campaign has a fixed list. Start it with \"open\": true (or as Dynamic in the app) to add people while it runs.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#campaign_not_dynamic"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#campaign_not_dynamic"
                       }
                     }
                   },
@@ -9976,7 +9976,7 @@
                         "message": "This campaign is not taking new people (it was stopped or has ended).",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#campaign_not_open"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#campaign_not_open"
                       }
                     }
                   }
@@ -10020,7 +10020,7 @@
                         "message": "1 contact(s) have a phone number that cannot be dialled; nothing was queued",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_phone"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_phone"
                       }
                     }
                   }
@@ -10073,7 +10073,7 @@
                         "message": "Adding people to running campaigns is paused. Try again later.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#append_paused"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#append_paused"
                       }
                     }
                   }
@@ -10198,7 +10198,7 @@
                         "message": "finn_id must be a valid UUID",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -10246,7 +10246,7 @@
                         "message": "No Finn with that id in this organization",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#finn_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#finn_not_found"
                       }
                     }
                   },
@@ -10258,7 +10258,7 @@
                         "message": "This Finn has no live inbound deployment",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#deployment_not_found"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#deployment_not_found"
                       }
                     }
                   }
@@ -10308,7 +10308,7 @@
                         "message": "Deployment could not be stopped",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#stop_failed"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#stop_failed"
                       }
                     }
                   }
@@ -10548,7 +10548,7 @@
                         "message": "types must be up to 20 comma-separated values of a-z and _",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_request"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_request"
                       }
                     }
                   }
@@ -10963,7 +10963,7 @@
                     "message": "phone_number must be 6 to 15 digits, optionally starting with +",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_phone_number"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_phone_number"
                   }
                 }
               }
@@ -11067,7 +11067,7 @@
                     "message": "phone must be 6 to 15 digits",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_phone_number"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_phone_number"
                   }
                 }
               }
@@ -11096,7 +11096,7 @@
                     "message": "That number is not on the do-not-call list",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#not_found"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#not_found"
                   }
                 }
               }
@@ -30629,7 +30629,7 @@
                         "message": "A request with this Idempotency-Key is still running. Retry shortly to get its result.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#idempotency_in_progress"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#idempotency_in_progress"
                       }
                     }
                   }
@@ -30673,7 +30673,7 @@
                         "message": "This Idempotency-Key was already used with a different request. Use a new key for a new request.",
                         "fields": [],
                         "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                        "doc_url": "https://api.hirefinn.ai/docs/errors#idempotency_key_reused"
+                        "doc_url": "https://api.allgasnobrakes.ai/docs/errors#idempotency_key_reused"
                       }
                     }
                   }
@@ -32765,7 +32765,7 @@
                     },
                     "proposal_summary": "Email the renewal quote",
                     "due_at": "2026-11-04T09:00:00.000Z",
-                    "link": "https://www.hirefinn.ai/operator/approvals/5d2e8f1a-3b4c-4d6e-9f0a-1b2c3d4e5f6a"
+                    "link": "https://www.allgasnobrakes.ai/operator/approvals/5d2e8f1a-3b4c-4d6e-9f0a-1b2c3d4e5f6a"
                   }
                 }
               }
@@ -33723,7 +33723,7 @@
                     "message": "An admin of this organization has paused all AI apps. Reads still work; writes are refused until an admin turns AI apps back on in Finn: Settings > Integrations.",
                     "fields": [],
                     "request_id": "req_0123456789abcdef",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#ai_apps_paused"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#ai_apps_paused"
                   }
                 }
               }
@@ -33769,7 +33769,7 @@
                     "message": "Provide a Bearer finn_live_... key in the Authorization header",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#api_key_required"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#api_key_required"
                   }
                 }
               },
@@ -33781,7 +33781,7 @@
                     "message": "The key is unknown or has been revoked.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#invalid_api_key"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#invalid_api_key"
                   }
                 }
               }
@@ -33805,7 +33805,7 @@
                     "message": "This organization has reached its daily limit of 500 calls sent by AI apps (500 used today, UTC). It resets at midnight UTC; ask Finn support to change the limit.",
                     "fields": [],
                     "request_id": "req_0123456789abcdef",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#daily_cap_reached"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#daily_cap_reached"
                   }
                 }
               },
@@ -33817,7 +33817,7 @@
                     "message": "Too many requests. Limit is 300 per minute per API key.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#rate_limited"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#rate_limited"
                   }
                 }
               }
@@ -33878,7 +33878,7 @@
                     "message": "Something went wrong on our side. Retry, and contact support with the request_id if it keeps happening.",
                     "fields": [],
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#internal_error"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#internal_error"
                   }
                 }
               }
@@ -33901,7 +33901,7 @@
             "example": {
               "status": "pending_approval",
               "approval_id": "3f0c6a52-8d1e-4c7a-9b0e-2d4f6a8c1e30",
-              "approve_url": "https://app.hirefinn.ai/approvals/holds/3f0c6a52-8d1e-4c7a-9b0e-2d4f6a8c1e30",
+              "approve_url": "https://www.allgasnobrakes.ai/approvals/holds/3f0c6a52-8d1e-4c7a-9b0e-2d4f6a8c1e30",
               "expires_at": "2026-12-02T10:15:00.000Z",
               "action": "call.create",
               "summary": "Call +14155550123 with Finn \"Front desk\""
@@ -33946,7 +33946,7 @@
                     "fields": [],
                     "required_scope": "crm:write",
                     "request_id": "req_8f14e45fceea167a5a36dedd4bea2543",
-                    "doc_url": "https://api.hirefinn.ai/docs/errors#insufficient_scope"
+                    "doc_url": "https://api.allgasnobrakes.ai/docs/errors#insufficient_scope"
                   }
                 }
               }
